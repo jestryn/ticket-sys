@@ -1,20 +1,18 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { ThemeProvider, CssBaseline } from '@mui/material';
 import { BrowserRouter } from 'react-router-dom';
-import { theme } from './theme';
 import { AuthProvider } from './contexts/AuthContext';
+import { ThemeModeProvider } from './contexts/ThemeModeContext';
 import { App } from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <BrowserRouter>
-        <AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <ThemeModeProvider>
           <App />
-        </AuthProvider>
-      </BrowserRouter>
-    </ThemeProvider>
+        </ThemeModeProvider>
+      </AuthProvider>
+    </BrowserRouter>
   </React.StrictMode>,
 );

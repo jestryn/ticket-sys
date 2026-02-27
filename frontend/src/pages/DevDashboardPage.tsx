@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, CardContent, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
 import { Navigate } from 'react-router-dom';
 import { fetchJson } from '../api/client';
 import { useToast } from '../contexts/ToastContext';
@@ -37,20 +37,52 @@ export function DevDashboardPage() {
   return (
     <Stack spacing={2}>
       <Typography variant="h5">Dev Dashboard</Typography>
-      <Grid container spacing={2}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(2, minmax(0, 1fr))',
+            lg: 'repeat(4, minmax(0, 1fr))',
+          },
+          gap: 2,
+        }}
+      >
         {bucketCards.map((card) => (
-          <Grid item xs={12} md={3} key={card.key}>
-            <Card>
-              <CardContent>
-                <Typography variant="subtitle2" color="text.secondary">
-                  {card.title}
-                </Typography>
-                <Typography variant="h4">{data.counts[card.key]}</Typography>
-              </CardContent>
-            </Card>
-          </Grid>
+          <Card key={card.key} sx={{ display: 'flex', height: '100%' }}>
+            <CardContent
+              sx={{
+                width: '100%',
+                minHeight: 120,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Typography
+                variant="subtitle2"
+                color="text.secondary"
+                sx={{
+                  minHeight: '2.6em',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                }}
+              >
+                {card.title}
+              </Typography>
+              <Typography
+                variant="h3"
+                sx={{
+                  mt: 'auto',
+                  lineHeight: 1,
+                  fontSize: { xs: '2rem', md: '2.25rem' },
+                }}
+              >
+                {data.counts[card.key]}
+              </Typography>
+            </CardContent>
+          </Card>
         ))}
-      </Grid>
+      </Box>
 
       <Card>
         <CardContent>
