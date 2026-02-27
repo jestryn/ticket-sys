@@ -1,0 +1,14 @@
+{
+  "name": "ticket-portal",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "dev": "docker compose up -d && pnpm -C backend wait-db && pnpm -C backend migrate && pnpm -C backend seed && concurrently -k -n backend,worker,frontend -c blue,magenta,green \"pnpm -C backend dev:api\" \"pnpm -C backend dev:worker\" \"pnpm -C frontend dev\"",
+    "lint": "pnpm -r lint",
+    "format": "pnpm -r format"
+  },
+  "devDependencies": {
+    "concurrently": "8.2.2"
+  }
+}
