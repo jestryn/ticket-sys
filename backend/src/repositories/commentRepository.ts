@@ -43,7 +43,7 @@ export const commentRepository = {
         'users.name as author_name',
       )
       .where('ticket_comments.ticket_id', ticketId)
-      .andWhereNull('ticket_comments.deleted_at')
+      .whereNull('ticket_comments.deleted_at')
       .orderBy('ticket_comments.created_at', 'asc');
 
     if (!includeInternal) {
