@@ -16,13 +16,18 @@ export class HttpError extends Error {
 }
 
 export async function fetchJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers ?? {});
+  const hasBody = init.body !== undefined && init.body !== null;
+  const bodyIsFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+
+  if (hasBody && !bodyIsFormData && !headers.has('content-type')) {
+    headers.set('content-type', 'application/json');
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: 'include',
-    headers: {
-      'content-type': 'application/json',
-      ...(init.headers ?? {}),
-    },
+    headers,
   });
 
   if (!response.ok) {
