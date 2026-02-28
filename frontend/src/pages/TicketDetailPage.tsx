@@ -5,15 +5,11 @@ import {
   Button,
   Card,
   CardContent,
-  Divider,
   Grid,
   List,
   ListItem,
-  ListItemText,
   MenuItem,
   Stack,
-  Tab,
-  Tabs,
   TextField,
   Typography,
   Chip,
@@ -43,7 +39,6 @@ export function TicketDetailPage() {
   const [ticket, setTicket] = useState<TicketDetail | null>(null);
   const [comments, setComments] = useState<TicketComment[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [tab, setTab] = useState(0);
   const [uploading, setUploading] = useState(false);
 
   const commentForm = useForm<CommentValues>({
@@ -195,7 +190,7 @@ export function TicketDetailPage() {
   return (
     <Stack spacing={2}>
       <Card>
-        <CardContent>
+        <CardContent sx={sectionCardContentSx}>
           <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
             <Box>
               <Typography variant="h5">{ticket.title}</Typography>
@@ -261,102 +256,109 @@ export function TicketDetailPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent>
-          <Tabs value={tab} onChange={(_, value) => setTab(value)}>
-            <Tab label="Details" />
-            <Tab label="Comments" />
-            <Tab label="History" />
-            <Tab label="Attachments" />
-          </Tabs>
-          <Divider sx={{ my: 2 }} />
-
-          {tab === 0 && (
-            <Stack spacing={2}>
-              <Typography>{ticket.description}</Typography>
-              <Typography variant="subtitle2">Business Impact</Typography>
-              <Typography>
-                {ticket.business_impact_level} - {ticket.business_impact_detail}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 2fr) minmax(0, 1fr)' },
+          gap: 2,
+          alignItems: 'start',
+        }}
+      >
+        <Stack spacing={2}>
+          <Card>
+            <CardContent sx={sectionCardContentSx}>
+              <Typography variant="h6" sx={{ mb: 2 }}>
+                Details
               </Typography>
-              {ticket.steps_to_reproduce && (
-                <>
-                  <Typography variant="subtitle2">Steps to Reproduce</Typography>
-                  <Typography>{ticket.steps_to_reproduce}</Typography>
-                </>
-              )}
-              {ticket.expected_behavior && (
-                <>
-                  <Typography variant="subtitle2">Expected Behavior</Typography>
-                  <Typography>{ticket.expected_behavior}</Typography>
-                </>
-              )}
-              {ticket.actual_behavior && (
-                <>
-                  <Typography variant="subtitle2">Actual Behavior</Typography>
-                  <Typography>{ticket.actual_behavior}</Typography>
-                </>
-              )}
-              {ticket.environment && (
-                <>
-                  <Typography variant="subtitle2">Environment</Typography>
-                  <Typography>{ticket.environment}</Typography>
-                </>
-              )}
-            </Stack>
-          )}
+              <Stack>
+                <DetailField label="Description" value={ticket.description} />
+                <DetailField
+                  label="Business Impact"
+                  value={`${ticket.business_impact_level} - ${ticket.business_impact_detail}`}
+                />
+                <DetailField label="Steps to Reproduce" value={ticket.steps_to_reproduce} />
+                <DetailField label="Expected Behavior" value={ticket.expected_behavior} />
+                <DetailField label="Actual Behavior" value={ticket.actual_behavior} />
+                <DetailField label="Environment" value={ticket.environment} />
+              </Stack>
+            </CardContent>
+          </Card>
 
-          {tab === 1 && (
-            <Stack spacing={2}>
-              <List>
-                {comments.map((comment) => (
-                  <ListItem
-                    key={comment.id}
-                    alignItems="flex-start"
-                    sx={{
-                      mb: 1,
-                      borderRadius: 2,
-                      border: '1px solid #e2e8f0',
-                      backgroundColor: comment.visibility === 'internal' ? '#fff4e5' : '#fff',
-                    }}
-                    secondaryAction={
-                      <Stack direction="row" spacing={1}>
-                        <Button component="label" size="small" disabled={uploading}>
-                          Attach
-                          <input
-                            hidden
-                            type="file"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                uploadCommentAttachment(comment.id, file);
-                              }
-                            }}
-                          />
-                        </Button>
-                        {user?.role === 'admin' ? (
-                          <Button color="error" onClick={() => deleteComment(comment.id)}>
-                            Delete
-                          </Button>
-                        ) : null}
-                      </Stack>
-                    }
-                  >
-                    <ListItemText
-                      primary={
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <Typography variant="subtitle2">{comment.author_email}</Typography>
-                          <Chip label={comment.visibility} size="small" />
-                          <Typography variant="caption" color="text.secondary">
-                            {new Date(comment.created_at).toLocaleString()}
-                          </Typography>
+          <Card>
+            <CardContent sx={sectionCardContentSx}>
+              <Typography variant="h6" sx={{ mb: 2 }}>
+                Comments
+              </Typography>
+              <List disablePadding>
+                {comments.length === 0 ? (
+                  <Typography color="text.secondary">No comments yet.</Typography>
+                ) : (
+                  comments.map((comment, index) => (
+                    <ListItem
+                      key={comment.id}
+                      alignItems="flex-start"
+                      disableGutters
+                      sx={{
+                        mb: index === comments.length - 1 ? 0 : 1.5,
+                        p: 1.5,
+                        borderRadius: 2,
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        backgroundColor:
+                          comment.visibility === 'internal'
+                            ? 'rgba(245, 124, 0, 0.08)'
+                            : 'background.paper',
+                      }}
+                    >
+                      <Box sx={{ width: '100%' }}>
+                        <Stack
+                          direction={{ xs: 'column', sm: 'row' }}
+                          justifyContent="space-between"
+                          alignItems={{ xs: 'flex-start', sm: 'center' }}
+                          spacing={1}
+                        >
+                          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                            <Typography variant="subtitle2">{comment.author_email}</Typography>
+                            <Chip label={comment.visibility} size="small" />
+                            <Typography variant="caption" color="text.secondary">
+                              {new Date(comment.created_at).toLocaleString()}
+                            </Typography>
+                          </Stack>
+                          <Stack direction="row" spacing={1}>
+                            <Button component="label" size="small" disabled={uploading}>
+                              Attach
+                              <input
+                                hidden
+                                type="file"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    uploadCommentAttachment(comment.id, file);
+                                  }
+                                }}
+                              />
+                            </Button>
+                            {user?.role === 'admin' ? (
+                              <Button
+                                color="error"
+                                onClick={() => deleteComment(comment.id)}
+                                size="small"
+                              >
+                                Delete
+                              </Button>
+                            ) : null}
+                          </Stack>
                         </Stack>
-                      }
-                      secondary={<Typography sx={{ whiteSpace: 'pre-wrap' }}>{comment.body}</Typography>}
-                    />
-                  </ListItem>
-                ))}
+                        <Typography sx={{ whiteSpace: 'pre-wrap', mt: 1.5 }}>
+                          {comment.body}
+                        </Typography>
+                      </Box>
+                    </ListItem>
+                  ))
+                )}
               </List>
-              <Stack component="form" spacing={2} onSubmit={createComment}>
+
+              <Stack component="form" spacing={2} onSubmit={createComment} sx={{ mt: 2 }}>
                 <TextField
                   select
                   label="Visibility"
@@ -371,67 +373,169 @@ export function TicketDetailPage() {
                   )}
                 </TextField>
                 <TextField
-                  label="Comment"
+                  label="Add Comment"
                   fullWidth
                   multiline
                   minRows={3}
                   {...commentForm.register('body')}
                 />
-                <Button type="submit" variant="contained">
+                <Button type="submit" variant="contained" sx={{ alignSelf: 'flex-start' }}>
                   Add Comment
                 </Button>
               </Stack>
-            </Stack>
-          )}
+            </CardContent>
+          </Card>
+        </Stack>
 
-          {tab === 2 && (
-            <List>
-              {ticket.history.map((item) => (
-                <ListItem key={item.id} sx={{ borderBottom: '1px solid #edf2f7' }}>
-                  <ListItemText
-                    primary={`${item.from_status ?? '(none)'} -> ${item.to_status}`}
-                    secondary={`${item.actor_email} at ${new Date(item.created_at).toLocaleString()}`}
+        <Stack spacing={2}>
+          <Card>
+            <CardContent sx={sectionCardContentSx}>
+              <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="center"
+                sx={{ mb: 1.5 }}
+              >
+                <Typography variant="h6">Attachments</Typography>
+                <Button variant="outlined" component="label" disabled={uploading} size="small">
+                  Upload
+                  <input
+                    hidden
+                    type="file"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        uploadAttachment(file);
+                      }
+                    }}
                   />
-                </ListItem>
-              ))}
-            </List>
-          )}
-
-          {tab === 3 && (
-            <Stack spacing={2}>
-              <Button variant="outlined" component="label" disabled={uploading}>
-                Upload Attachment
-                <input
-                  hidden
-                  type="file"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      uploadAttachment(file);
-                    }
-                  }}
-                />
-              </Button>
-              <List>
-                {ticket.attachments.map((attachment) => (
-                  <ListItem key={attachment.id} sx={{ borderBottom: '1px solid #edf2f7' }}>
-                    <ListItemText
-                      primary={`${attachment.original_name} (${attachment.scan_status})`}
-                      secondary={`${Math.round(attachment.size_bytes / 1024)} KB • ${attachment.uploaded_by_email}`}
-                    />
-                    <Button
-                      href={fileDownloadUrl(attachment.id)}
-                      disabled={attachment.scan_status !== 'Clean' || Boolean(attachment.deleted_at)}
+                </Button>
+              </Stack>
+              <List disablePadding>
+                {ticket.attachments.length === 0 ? (
+                  <Typography color="text.secondary">No attachments yet.</Typography>
+                ) : (
+                  ticket.attachments.map((attachment, index) => (
+                    <ListItem
+                      key={attachment.id}
+                      disableGutters
+                      sx={{
+                        py: 1.25,
+                        borderTop: index === 0 ? 'none' : '1px solid',
+                        borderColor: 'divider',
+                        alignItems: 'flex-start',
+                      }}
                     >
-                      Download
-                    </Button>
-                  </ListItem>
-                ))}
+                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {attachment.original_name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {attachment.scan_status} • {Math.round(attachment.size_bytes / 1024)} KB •{' '}
+                          {attachment.uploaded_by_email}
+                        </Typography>
+                      </Box>
+                      <Button
+                        href={fileDownloadUrl(attachment.id)}
+                        disabled={
+                          attachment.scan_status !== 'Clean' || Boolean(attachment.deleted_at)
+                        }
+                        size="small"
+                      >
+                        Download
+                      </Button>
+                    </ListItem>
+                  ))
+                )}
               </List>
-            </Stack>
-          )}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent sx={sectionCardContentSx}>
+              <Typography variant="h6" sx={{ mb: 1.5 }}>
+                Status History
+              </Typography>
+              <List disablePadding>
+                {ticket.history.length === 0 ? (
+                  <Typography color="text.secondary">No status history yet.</Typography>
+                ) : (
+                  ticket.history.map((item, index) => (
+                    <ListItem
+                      key={item.id}
+                      disableGutters
+                      sx={{
+                        py: 1.25,
+                        borderTop: index === 0 ? 'none' : '1px solid',
+                        borderColor: 'divider',
+                      }}
+                    >
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {item.from_status ?? '(none)'} -&gt; {item.to_status}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {item.actor_email} • {new Date(item.created_at).toLocaleString()}
+                        </Typography>
+                      </Box>
+                    </ListItem>
+                  ))
+                )}
+              </List>
+            </CardContent>
+          </Card>
+        </Stack>
+      </Box>
     </Stack>
+  );
+}
+
+const sectionCardContentSx = {
+  p: 2.5,
+  '&:last-child': {
+    pb: 2.5,
+  },
+};
+
+function DetailField({ label, value }: { label: string; value: string | null | undefined }) {
+  const hasValue = Boolean(value && value.trim());
+
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', sm: '220px minmax(0, 1fr)' },
+        gap: 1.5,
+        py: 1.5,
+        borderTop: '1px solid',
+        borderColor: 'divider',
+      }}
+    >
+      <Typography
+        variant="overline"
+        sx={{
+          fontWeight: 700,
+          letterSpacing: '0.08em',
+          color: 'text.secondary',
+          backgroundColor: 'action.hover',
+          borderRadius: 1,
+          px: 1,
+          py: 0.25,
+          width: 'fit-content',
+          height: 'fit-content',
+        }}
+      >
+        {label}
+      </Typography>
+      <Typography
+        sx={{
+          whiteSpace: 'pre-wrap',
+          color: hasValue ? 'text.primary' : 'text.secondary',
+          fontStyle: hasValue ? 'normal' : 'italic',
+        }}
+      >
+        {hasValue ? value : 'Not provided'}
+      </Typography>
+    </Box>
   );
 }
