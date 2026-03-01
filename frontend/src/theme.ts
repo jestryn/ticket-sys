@@ -3,6 +3,9 @@ import type { PaletteMode } from '@mui/material';
 
 export function buildTheme(mode: PaletteMode) {
   const isDark = mode === 'dark';
+  const paperBg = isDark ? '#16212d' : '#ffffff';
+  const inputBorder = isDark ? '#3b4c61' : '#b8c7db';
+  const inputBorderHover = isDark ? '#5d738d' : '#8ea6c4';
 
   return createTheme({
     palette: {
@@ -15,7 +18,7 @@ export function buildTheme(mode: PaletteMode) {
       },
       background: {
         default: isDark ? '#0f1720' : '#f3f7fb',
-        paper: isDark ? '#16212d' : '#ffffff',
+        paper: paperBg,
       },
     },
     typography: {
@@ -47,6 +50,47 @@ export function buildTheme(mode: PaletteMode) {
             textTransform: 'none',
             fontWeight: 600,
           },
+        },
+      },
+      MuiTextField: {
+        defaultProps: {
+          variant: 'outlined',
+          size: 'small',
+        },
+      },
+      MuiInputLabel: {
+        styleOverrides: {
+          root: {
+            fontWeight: 500,
+          },
+        },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: {
+            borderRadius: 10,
+            backgroundColor: paperBg,
+            '& .MuiOutlinedInput-notchedOutline': {
+              borderColor: inputBorder,
+            },
+            '&:hover .MuiOutlinedInput-notchedOutline': {
+              borderColor: inputBorderHover,
+            },
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+              borderWidth: 2,
+            },
+          },
+          notchedOutline: {
+            '& legend > span': {
+              paddingLeft: 4,
+              paddingRight: 4,
+            },
+          },
+        },
+      },
+      MuiAutocomplete: {
+        defaultProps: {
+          size: 'small',
         },
       },
     },

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Autocomplete,
-  Box,
   Button,
   Card,
   CardContent,
@@ -308,7 +307,12 @@ export function TicketsPage() {
               </TextField>
             </Grid>
             <Grid item xs={12} sm={3}>
-              <TextField select fullWidth label="Type" {...createForm.register('type')}>
+              <TextField
+                select
+                fullWidth
+                label="Type"
+                {...createForm.register('type')}
+              >
                 {['Bug', 'Feature Request', 'General Request', 'Access Request', 'Incident', 'Other'].map((v) => (
                   <MenuItem key={v} value={v}>
                     {v}
@@ -317,7 +321,12 @@ export function TicketsPage() {
               </TextField>
             </Grid>
             <Grid item xs={12} sm={3}>
-              <TextField select fullWidth label="Priority" {...createForm.register('priority')}>
+              <TextField
+                select
+                fullWidth
+                label="Priority"
+                {...createForm.register('priority')}
+              >
                 {['P1', 'P2', 'P3', 'P4'].map((v) => (
                   <MenuItem key={v} value={v}>
                     {v}
@@ -326,13 +335,28 @@ export function TicketsPage() {
               </TextField>
             </Grid>
             <Grid item xs={12}>
-              <TextField fullWidth label="Title" {...createForm.register('title')} />
+              <TextField
+                fullWidth
+                label="Title"
+                {...createForm.register('title')}
+              />
             </Grid>
             <Grid item xs={12}>
-              <TextField fullWidth label="Description" multiline minRows={3} {...createForm.register('description')} />
+              <TextField
+                fullWidth
+                label="Description"
+                multiline
+                minRows={3}
+                {...createForm.register('description')}
+              />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField select fullWidth label="Business Impact" {...createForm.register('business_impact_level')}>
+              <TextField
+                select
+                fullWidth
+                label="Business Impact"
+                {...createForm.register('business_impact_level')}
+              >
                 {['Low', 'Medium', 'High'].map((v) => (
                   <MenuItem key={v} value={v}>
                     {v}
@@ -341,19 +365,39 @@ export function TicketsPage() {
               </TextField>
             </Grid>
             <Grid item xs={12} sm={8}>
-              <TextField fullWidth label="Business Impact Detail" {...createForm.register('business_impact_detail')} />
+              <TextField
+                fullWidth
+                label="Business Impact Detail"
+                {...createForm.register('business_impact_detail')}
+              />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Expected Behavior" {...createForm.register('expected_behavior')} />
+              <TextField
+                fullWidth
+                label="Expected Behavior"
+                {...createForm.register('expected_behavior')}
+              />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Actual Behavior" {...createForm.register('actual_behavior')} />
+              <TextField
+                fullWidth
+                label="Actual Behavior"
+                {...createForm.register('actual_behavior')}
+              />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Environment" {...createForm.register('environment')} />
+              <TextField
+                fullWidth
+                label="Environment"
+                {...createForm.register('environment')}
+              />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Steps to Reproduce" {...createForm.register('steps_to_reproduce')} />
+              <TextField
+                fullWidth
+                label="Steps to Reproduce"
+                {...createForm.register('steps_to_reproduce')}
+              />
             </Grid>
           </Grid>
         </DialogContent>
