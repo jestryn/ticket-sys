@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Autocomplete,
+  Box,
   Button,
   Card,
   CardContent,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -13,8 +15,15 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
-import { DataGrid, type GridColDef, type GridPaginationModel, type GridSortModel } from '@mui/x-data-grid';
+import {
+  DataGrid,
+  useGridApiRef,
+  type GridColDef,
+  type GridPaginationModel,
+  type GridSortModel,
+} from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -51,6 +60,10 @@ export function TicketsPage() {
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const isMobile = useMediaQuery('(max-width:600px)');
+  const isListMode = useMediaQuery('(max-width:960px)');
+  const isCompactGrid = useMediaQuery('(max-width:1280px)');
+  const gridApiRef = useGridApiRef();
 
   const [rows, setRows] = useState<Ticket[]>([]);
   const [total, setTotal] = useState(0);
@@ -88,19 +101,33 @@ export function TicketsPage() {
 
   const columns = useMemo<GridColDef<Ticket>[]>(
     () => [
-      { field: 'id', headerName: 'Ticket ID', flex: 1, minWidth: 220 },
-      { field: 'project_name', headerName: 'Project', flex: 1, minWidth: 170 },
-      { field: 'title', headerName: 'Title', flex: 1.5, minWidth: 220 },
-      { field: 'priority', headerName: 'Priority', width: 90 },
+      { field: 'id', headerName: 'Ticket ID', flex: 1, minWidth: isCompactGrid ? 140 : 220 },
+      { field: 'project_name', headerName: 'Project', flex: 1, minWidth: isCompactGrid ? 120 : 170 },
+      { field: 'title', headerName: 'Title', flex: 1.5, minWidth: isCompactGrid ? 170 : 220 },
+      { field: 'priority', headerName: 'Priority', width: isCompactGrid ? 84 : 90 },
       {
         field: 'status',
         headerName: 'Status',
-        width: 190,
+        width: isCompactGrid ? 160 : 190,
         renderCell: (params) => <StatusChip status={params.value} />,
       },
-      { field: 'updated_at', headerName: 'Updated', flex: 1, minWidth: 160 },
+      { field: 'updated_at', headerName: 'Updated', flex: 1, minWidth: isCompactGrid ? 130 : 160 },
     ],
-    [],
+    [isCompactGrid],
+  );
+
+  const columnVisibilityModel = useMemo(
+    () =>
+      isCompactGrid
+        ? {
+            id: false,
+            updated_at: false,
+          }
+        : {
+            id: true,
+            updated_at: true,
+          },
+    [isCompactGrid],
   );
 
   const fetchProjects = async () => {
@@ -146,6 +173,22 @@ export function TicketsPage() {
     fetchProjects();
   }, []);
 
+  useEffect(() => {
+    if (isListMode) {
+      return;
+    }
+
+    const syncGridDimensions = () => {
+      window.requestAnimationFrame(() => {
+        gridApiRef.current?.resize();
+      });
+    };
+
+    syncGridDimensions();
+    window.addEventListener('resize', syncGridDimensions);
+    return () => window.removeEventListener('resize', syncGridDimensions);
+  }, [gridApiRef, isListMode, isCompactGrid, rows.length, page, pageSize]);
+
   const createTicket = createForm.handleSubmit(async (values) => {
     try {
       await fetchJson('/api/tickets', {
@@ -162,17 +205,22 @@ export function TicketsPage() {
   });
 
   return (
-    <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+    <Stack spacing={2} sx={{ minWidth: 0, width: '100%' }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        spacing={{ xs: 1.25, sm: 0 }}
+      >
         <Typography variant="h5">Tickets</Typography>
-        <Button variant="contained" onClick={() => setCreateOpen(true)}>
+        <Button variant="contained" onClick={() => setCreateOpen(true)} sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}>
           New Ticket
         </Button>
       </Stack>
 
-      <Card>
-        <CardContent>
-          <Grid container spacing={2}>
+      <Card sx={{ minWidth: 0, width: '100%' }}>
+        <CardContent sx={{ minWidth: 0 }}>
+          <Grid container spacing={2} sx={{ minWidth: 0 }}>
             <Grid item xs={12} sm={6} md={2}>
               <TextField
                 select
@@ -263,32 +311,101 @@ export function TicketsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent>
-          <DataGrid
-            autoHeight
-            columns={columns}
-            rows={rows}
-            loading={loading}
-            pageSizeOptions={[10, 20, 50]}
-            paginationMode="server"
-            sortingMode="server"
-            rowCount={total}
-            paginationModel={{ page, pageSize }}
-            onPaginationModelChange={(model: GridPaginationModel) => {
-              setPage(model.page);
-              setPageSize(model.pageSize);
-            }}
-            sortModel={sortModel}
-            onSortModelChange={setSortModel}
-            onRowClick={(params) => navigate(`/tickets/${params.id}`)}
-          />
+      <Card sx={{ minWidth: 0, width: '100%' }}>
+        <CardContent sx={{ p: { xs: 1, sm: 2 }, '&:last-child': { pb: { xs: 1, sm: 2 } }, minWidth: 0 }}>
+          {isListMode ? (
+            <Stack spacing={1.25}>
+              {loading ? <Typography color="text.secondary">Loading tickets...</Typography> : null}
+              {!loading && rows.length === 0 ? (
+                <Typography color="text.secondary">No tickets found.</Typography>
+              ) : null}
+              {!loading
+                ? rows.map((ticket) => (
+                    <Card
+                      key={ticket.id}
+                      variant="outlined"
+                      sx={{ cursor: 'pointer' }}
+                      onClick={() => navigate(`/tickets/${ticket.id}`)}
+                    >
+                      <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+                        <Stack spacing={1}>
+                          <Typography variant="subtitle2" sx={{ lineHeight: 1.3 }}>
+                            {ticket.title}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {ticket.project_name} • {ticket.id}
+                          </Typography>
+                          <Stack direction="row" spacing={0.75} flexWrap="wrap" rowGap={0.75}>
+                            <StatusChip status={ticket.status} />
+                            <Chip size="small" label={ticket.priority} color="info" />
+                            <Chip size="small" label={ticket.type} />
+                          </Stack>
+                          <Typography variant="caption" color="text.secondary">
+                            Updated {new Date(ticket.updated_at).toLocaleString()}
+                          </Typography>
+                        </Stack>
+                      </CardContent>
+                    </Card>
+                  ))
+                : null}
+              <Stack direction="row" spacing={1} justifyContent="space-between" alignItems="center" sx={{ pt: 0.5 }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0 || loading}
+                >
+                  Previous
+                </Button>
+                <Typography variant="caption" color="text.secondary">
+                  Page {page + 1}
+                </Typography>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={loading || (page + 1) * pageSize >= total}
+                >
+                  Next
+                </Button>
+              </Stack>
+            </Stack>
+          ) : (
+            <Box sx={{ width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'auto' }}>
+              <DataGrid
+                key={isCompactGrid ? 'tickets-grid-compact' : 'tickets-grid-regular'}
+                apiRef={gridApiRef}
+                autoHeight
+                columns={columns}
+                rows={rows}
+                loading={loading}
+                pageSizeOptions={[10, 20, 50]}
+                paginationMode="server"
+                sortingMode="server"
+                rowCount={total}
+                paginationModel={{ page, pageSize }}
+                onPaginationModelChange={(model: GridPaginationModel) => {
+                  setPage(model.page);
+                  setPageSize(model.pageSize);
+                }}
+                sortModel={sortModel}
+                onSortModelChange={setSortModel}
+                columnVisibilityModel={columnVisibilityModel}
+                onRowClick={(params) => navigate(`/tickets/${params.id}`)}
+                sx={{
+                  width: '100%',
+                  maxWidth: '100%',
+                  border: 'none',
+                }}
+              />
+            </Box>
+          )}
         </CardContent>
       </Card>
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="md" fullWidth>
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="md" fullWidth fullScreen={isMobile}>
         <DialogTitle>Create Ticket</DialogTitle>
-        <DialogContent>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
           <Grid container spacing={2} sx={{ pt: 1 }}>
             <Grid item xs={12} sm={6}>
               <TextField

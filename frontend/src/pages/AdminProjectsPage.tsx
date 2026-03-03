@@ -83,9 +83,14 @@ export function AdminProjectsPage() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between">
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        spacing={{ xs: 1.25, sm: 0 }}
+      >
         <Typography variant="h5">Projects</Typography>
-        <Button variant="contained" onClick={() => setCreateOpen(true)}>
+        <Button variant="contained" onClick={() => setCreateOpen(true)} sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}>
           Create Project
         </Button>
       </Stack>
@@ -112,10 +117,10 @@ export function AdminProjectsPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)}>
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Create Project</DialogTitle>
         <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1, minWidth: 400 }}>
+          <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField label="Name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
             <TextField
               label="Description"
