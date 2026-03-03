@@ -73,9 +73,14 @@ export function AdminUsersPage() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between">
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        spacing={{ xs: 1.25, sm: 0 }}
+      >
         <Typography variant="h5">Users</Typography>
-        <Button variant="contained" onClick={() => setCreateOpen(true)}>
+        <Button variant="contained" onClick={() => setCreateOpen(true)} sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}>
           Create User
         </Button>
       </Stack>
@@ -103,10 +108,10 @@ export function AdminUsersPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)}>
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Create User</DialogTitle>
         <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1, minWidth: 400 }}>
+          <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField label="Email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
             <TextField label="Name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
             <TextField select label="Role" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}>

@@ -198,7 +198,7 @@ export function TicketDetailPage() {
                 {ticket.id} • {ticket.project_name}
               </Typography>
             </Box>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" rowGap={1}>
               <StatusChip status={ticket.status} />
               <Chip label={ticket.priority} color="info" size="small" />
               <Chip label={ticket.type} size="small" />
@@ -324,7 +324,7 @@ export function TicketDetailPage() {
                               {new Date(comment.created_at).toLocaleString()}
                             </Typography>
                           </Stack>
-                          <Stack direction="row" spacing={1}>
+                          <Stack direction="row" spacing={1} flexWrap="wrap">
                             <Button component="label" size="small" disabled={uploading}>
                               Attach
                               <input
@@ -391,13 +391,19 @@ export function TicketDetailPage() {
           <Card>
             <CardContent sx={sectionCardContentSx}>
               <Stack
-                direction="row"
+                direction={{ xs: 'column', sm: 'row' }}
                 justifyContent="space-between"
-                alignItems="center"
+                alignItems={{ xs: 'stretch', sm: 'center' }}
                 sx={{ mb: 1.5 }}
               >
                 <Typography variant="h6">Attachments</Typography>
-                <Button variant="outlined" component="label" disabled={uploading} size="small">
+                <Button
+                  variant="outlined"
+                  component="label"
+                  disabled={uploading}
+                  size="small"
+                  sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}
+                >
                   Upload
                   <input
                     hidden
@@ -420,10 +426,12 @@ export function TicketDetailPage() {
                       key={attachment.id}
                       disableGutters
                       sx={{
+                        flexDirection: { xs: 'column', sm: 'row' },
+                        alignItems: { xs: 'flex-start', sm: 'center' },
+                        gap: 1,
                         py: 1.25,
                         borderTop: index === 0 ? 'none' : '1px solid',
                         borderColor: 'divider',
-                        alignItems: 'flex-start',
                       }}
                     >
                       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -441,6 +449,7 @@ export function TicketDetailPage() {
                           attachment.scan_status !== 'Clean' || Boolean(attachment.deleted_at)
                         }
                         size="small"
+                        sx={{ alignSelf: { xs: 'flex-start', sm: 'center' } }}
                       >
                         Download
                       </Button>
@@ -491,9 +500,9 @@ export function TicketDetailPage() {
 }
 
 const sectionCardContentSx = {
-  p: 2.5,
+  p: { xs: 2, sm: 2.5 },
   '&:last-child': {
-    pb: 2.5,
+    pb: { xs: 2, sm: 2.5 },
   },
 };
 

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AppBar,
   Box,
@@ -13,6 +13,7 @@ import {
   MenuItem,
   Toolbar,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import ConfirmationNumberIcon from '@mui/icons-material/ConfirmationNumber';
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -25,6 +26,7 @@ import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import LogoutIcon from '@mui/icons-material/Logout';
 import TuneIcon from '@mui/icons-material/Tune';
+import MenuIcon from '@mui/icons-material/Menu';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeMode } from '../contexts/ThemeModeContext';
@@ -41,7 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { user, logout } = useAuth();
   const { mode, toggleMode } = useThemeMode();
+  const isDesktop = useMediaQuery('(min-width:900px)');
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuOpen = Boolean(menuAnchor);
 
   const navItems = useMemo<NavItem[]>(() => {
@@ -80,10 +84,46 @@ export function AppShell({ children }: { children: ReactNode }) {
     await logout();
   };
 
+  useEffect(() => {
+    if (isDesktop) {
+      setMobileNavOpen(false);
+    }
+  }, [isDesktop]);
+
+  const closeMobileNav = () => setMobileNavOpen(false);
+
+  const navList = (
+    <List>
+      {navItems.map((item) => (
+        <ListItemButton
+          component={Link}
+          to={item.to}
+          key={item.to}
+          selected={location.pathname.startsWith(item.to)}
+          onClick={closeMobileNav}
+        >
+          <ListItemIcon>{item.icon}</ListItemIcon>
+          <ListItemText primary={item.label} />
+        </ListItemButton>
+      ))}
+    </List>
+  );
+
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <AppBar position="fixed" sx={{ zIndex: (t) => t.zIndex.drawer + 1 }}>
         <Toolbar>
+          {!isDesktop ? (
+            <IconButton
+              color="inherit"
+              edge="start"
+              onClick={() => setMobileNavOpen(true)}
+              sx={{ mr: 1 }}
+              aria-label="open navigation"
+            >
+              <MenuIcon />
+            </IconButton>
+          ) : null}
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
             Ticket Portal
           </Typography>
@@ -134,23 +174,47 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Menu>
         </Toolbar>
       </AppBar>
-      <Drawer variant="permanent" sx={{ width: drawerWidth, '& .MuiDrawer-paper': { width: drawerWidth } }}>
+
+      <Drawer
+        variant="temporary"
+        open={mobileNavOpen}
+        onClose={closeMobileNav}
+        ModalProps={{ keepMounted: true }}
+        sx={{
+          display: { xs: 'block', md: 'none' },
+          '& .MuiDrawer-paper': {
+            width: drawerWidth,
+          },
+        }}
+      >
         <Toolbar />
-        <List>
-          {navItems.map((item) => (
-            <ListItemButton
-              component={Link}
-              to={item.to}
-              key={item.to}
-              selected={location.pathname.startsWith(item.to)}
-            >
-              <ListItemIcon>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} />
-            </ListItemButton>
-          ))}
-        </List>
+        {navList}
       </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
+
+      <Drawer
+        variant="permanent"
+        sx={{
+          display: { xs: 'none', md: 'block' },
+          width: drawerWidth,
+          flexShrink: 0,
+          '& .MuiDrawer-paper': {
+            width: drawerWidth,
+            boxSizing: 'border-box',
+          },
+        }}
+      >
+        <Toolbar />
+        {navList}
+      </Drawer>
+
+      <Box
+        component="main"
+        sx={{
+          flexGrow: 1,
+          minWidth: 0,
+          p: { xs: 1.5, sm: 2, md: 3 },
+        }}
+      >
         <Toolbar />
         {children}
       </Box>

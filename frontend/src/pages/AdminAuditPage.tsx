@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, CardContent, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Stack, Typography, useMediaQuery } from '@mui/material';
 import {
   DataGrid,
   type GridColDef,
@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 export function AdminAuditPage() {
   const { user } = useAuth();
   const toast = useToast();
+  const isNarrowLayout = useMediaQuery('(max-width:900px)');
   const [rows, setRows] = useState<any[]>([]);
   const [rowCount, setRowCount] = useState(0);
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
@@ -63,21 +64,25 @@ export function AdminAuditPage() {
     <Stack spacing={2}>
       <Typography variant="h5">Audit Log</Typography>
       <Card>
-        <CardContent>
-          <DataGrid
-            autoHeight
-            rows={rows}
-            columns={columns}
-            loading={loading}
-            rowCount={rowCount}
-            paginationMode="server"
-            sortingMode="server"
-            paginationModel={paginationModel}
-            onPaginationModelChange={setPaginationModel}
-            sortModel={sortModel}
-            onSortModelChange={setSortModel}
-            pageSizeOptions={[10, 25, 50]}
-          />
+        <CardContent sx={{ p: { xs: 1, sm: 2 }, '&:last-child': { pb: { xs: 1, sm: 2 } } }}>
+          <Box sx={{ width: '100%', overflowX: 'auto' }}>
+            <DataGrid
+              key={isNarrowLayout ? 'audit-grid-mobile' : 'audit-grid-desktop'}
+              autoHeight
+              rows={rows}
+              columns={columns}
+              loading={loading}
+              rowCount={rowCount}
+              paginationMode="server"
+              sortingMode="server"
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
+              sortModel={sortModel}
+              onSortModelChange={setSortModel}
+              pageSizeOptions={[10, 25, 50]}
+              sx={{ minWidth: 980, border: 'none' }}
+            />
+          </Box>
         </CardContent>
       </Card>
     </Stack>

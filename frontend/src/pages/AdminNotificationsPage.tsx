@@ -235,7 +235,7 @@ export function AdminNotificationsPage() {
             </Grid>
           </Grid>
 
-          <Button variant="contained" sx={{ mt: 2 }} onClick={saveSettings}>
+          <Button variant="contained" sx={{ mt: 2, width: { xs: '100%', sm: 'auto' } }} onClick={saveSettings}>
             Save Settings
           </Button>
         </CardContent>
@@ -244,7 +244,7 @@ export function AdminNotificationsPage() {
       <Card>
         <CardContent>
           <Typography variant="h6">Recipients</Typography>
-          <Stack direction="row" spacing={1} sx={{ my: 2 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ my: 2 }}>
             <TextField
               fullWidth
               size="small"
@@ -252,14 +252,25 @@ export function AdminNotificationsPage() {
               value={recipientInput}
               onChange={(e) => setRecipientInput(e.target.value)}
             />
-            <Button variant="contained" onClick={addRecipient}>
+            <Button variant="contained" onClick={addRecipient} sx={{ width: { xs: '100%', sm: 'auto' } }}>
               Add
             </Button>
           </Stack>
           <List>
             {recipients.map((r) => (
-              <ListItem key={r.id} secondaryAction={<Button color="error" onClick={() => removeRecipient(r.email)}>Remove</Button>}>
-                <ListItemText primary={r.email} secondary={r.is_active ? 'active' : 'inactive'} />
+              <ListItem key={r.id} disableGutters sx={{ py: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  justifyContent="space-between"
+                  alignItems={{ xs: 'flex-start', sm: 'center' }}
+                  spacing={1}
+                  sx={{ width: '100%' }}
+                >
+                  <ListItemText primary={r.email} secondary={r.is_active ? 'active' : 'inactive'} />
+                  <Button color="error" onClick={() => removeRecipient(r.email)} size="small">
+                    Remove
+                  </Button>
+                </Stack>
               </ListItem>
             ))}
           </List>
