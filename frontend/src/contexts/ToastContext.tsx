@@ -1,11 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Snackbar } from '@mui/material';
-
-type ToastState = {
-  open: boolean;
-  message: string;
-  severity: 'success' | 'error' | 'info';
-};
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { notifications } from '@mantine/notifications';
 
 type ToastContextValue = {
   success: (message: string) => void;
@@ -16,40 +10,19 @@ type ToastContextValue = {
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<ToastState>({
-    open: false,
-    message: '',
-    severity: 'info',
-  });
-
   const value = useMemo<ToastContextValue>(
     () => ({
-      success: (message: string) => setToast({ open: true, message, severity: 'success' }),
-      error: (message: string) => setToast({ open: true, message, severity: 'error' }),
-      info: (message: string) => setToast({ open: true, message, severity: 'info' }),
+      success: (message: string) =>
+        notifications.show({ message, color: 'green', autoClose: 4000 }),
+      error: (message: string) =>
+        notifications.show({ message, color: 'red', autoClose: 4000 }),
+      info: (message: string) =>
+        notifications.show({ message, color: 'blue', autoClose: 4000 }),
     }),
     [],
   );
 
-  return (
-    <ToastContext.Provider value={value}>
-      {children}
-      <Snackbar
-        open={toast.open}
-        autoHideDuration={4000}
-        onClose={() => setToast((t) => ({ ...t, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        <Alert
-          onClose={() => setToast((t) => ({ ...t, open: false }))}
-          severity={toast.severity}
-          variant="filled"
-        >
-          {toast.message}
-        </Alert>
-      </Snackbar>
-    </ToastContext.Provider>
-  );
+  return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
 }
 
 export function useToast(): ToastContextValue {

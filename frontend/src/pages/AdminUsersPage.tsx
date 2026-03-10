@@ -2,17 +2,16 @@ import { useEffect, useState } from 'react';
 import {
   Button,
   Card,
-  CardContent,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Grid,
-  MenuItem,
+  Group,
+  Modal,
+  PasswordInput,
+  Select,
+  SimpleGrid,
   Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { Navigate } from 'react-router-dom';
 import { fetchJson, fetchJsonNoContent } from '../api/client';
 import { useToast } from '../contexts/ToastContext';
@@ -36,15 +35,11 @@ export function AdminUsersPage() {
   };
 
   useEffect(() => {
-    if (user?.role !== 'admin') {
-      return;
-    }
+    if (user?.role !== 'admin') return;
     load();
   }, [user?.role]);
 
-  if (user?.role !== 'admin') {
-    return <Navigate to="/tickets" replace />;
-  }
+  if (user?.role !== 'admin') return <Navigate to="/tickets" replace />;
 
   const createUser = async () => {
     try {
@@ -72,70 +67,59 @@ export function AdminUsersPage() {
   };
 
   return (
-    <Stack spacing={2}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'stretch', sm: 'center' }}
-        spacing={{ xs: 1.25, sm: 0 }}
-      >
-        <Typography variant="h5">Users</Typography>
-        <Button variant="contained" onClick={() => setCreateOpen(true)} sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}>
-          Create User
-        </Button>
-      </Stack>
+    <Stack gap="md">
+      <Group justify="space-between" align="center">
+        <Title order={4}>Users</Title>
+        <Button onClick={() => setCreateOpen(true)}>Create User</Button>
+      </Group>
+
       <Card>
-        <CardContent>
-          <Grid container spacing={2}>
-            {users.map((u) => (
-              <Grid item xs={12} md={6} key={u.id}>
-                <Card variant="outlined">
-                  <CardContent>
-                    <Typography variant="subtitle1">{u.name}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {u.email} • {u.role} • {u.is_active ? 'active' : 'inactive'}
-                    </Typography>
-                    {u.is_active && (
-                      <Button color="error" onClick={() => deactivate(u.id)} sx={{ mt: 1 }}>
-                        Deactivate
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        </CardContent>
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+          {users.map((u) => (
+            <Card key={u.id} withBorder>
+              <Text fw={600}>{u.name}</Text>
+              <Text size="sm" c="dimmed">
+                {u.email} • {u.role} • {u.is_active ? 'active' : 'inactive'}
+              </Text>
+              {u.is_active && (
+                <Button color="red" variant="subtle" size="xs" mt="xs" onClick={() => deactivate(u.id)}>
+                  Deactivate
+                </Button>
+              )}
+            </Card>
+          ))}
+        </SimpleGrid>
       </Card>
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Create User</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField label="Email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
-            <TextField label="Name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-            <TextField select label="Role" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}>
-              {['requester', 'dev', 'admin'].map((r) => (
-                <MenuItem key={r} value={r}>
-                  {r}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              label="Password"
-              type="password"
-              value={form.password}
-              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-          <Button onClick={createUser} variant="contained">
-            Create
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <Modal opened={createOpen} onClose={() => setCreateOpen(false)} title="Create User" size="sm">
+        <Stack gap="sm">
+          <TextInput
+            label="Email"
+            value={form.email}
+            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+          />
+          <TextInput
+            label="Name"
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          />
+          <Select
+            label="Role"
+            value={form.role}
+            onChange={(v) => setForm((f) => ({ ...f, role: v ?? 'requester' }))}
+            data={['requester', 'dev', 'admin']}
+          />
+          <PasswordInput
+            label="Password"
+            value={form.password}
+            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+          />
+          <Group justify="flex-end" mt="xs">
+            <Button variant="subtle" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button onClick={createUser}>Create</Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }

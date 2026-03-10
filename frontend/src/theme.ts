@@ -1,98 +1,36 @@
-import { createTheme } from '@mui/material/styles';
-import type { PaletteMode } from '@mui/material';
+import { createTheme, type MantineColorsTuple } from '@mantine/core';
 
-export function buildTheme(mode: PaletteMode) {
-  const isDark = mode === 'dark';
-  const paperBg = isDark ? '#16212d' : '#ffffff';
-  const inputBorder = isDark ? '#3b4c61' : '#b8c7db';
-  const inputBorderHover = isDark ? '#5d738d' : '#8ea6c4';
+const blue: MantineColorsTuple = [
+  '#e6eeff', '#ccdcff', '#99b9ff', '#6695ff', '#3372ff',
+  '#0b5fff', '#0950d9', '#0742b3', '#05338c', '#032566',
+];
 
-  return createTheme({
-    palette: {
-      mode,
-      primary: {
-        main: '#0b5fff',
-      },
-      secondary: {
-        main: '#00a676',
-      },
-      background: {
-        default: isDark ? '#0f1720' : '#f3f7fb',
-        paper: paperBg,
-      },
+const green: MantineColorsTuple = [
+  '#e6fff7', '#ccffef', '#99ffe0', '#66ffd1', '#33ffc2',
+  '#00a676', '#008f64', '#007853', '#006142', '#004a31',
+];
+
+export const mantineTheme = createTheme({
+  colors: { blue, green },
+  primaryColor: 'blue',
+  primaryShade: 5,
+  fontFamily: '"IBM Plex Sans", "Segoe UI", sans-serif',
+  defaultRadius: 'md',
+
+  components: {
+    Button: {
+      defaultProps: { radius: 10 },
+      styles: { root: { fontWeight: 600 } },
     },
-    typography: {
-      fontFamily: '"IBM Plex Sans", "Segoe UI", sans-serif',
-      h6: {
-        fontWeight: 700,
-      },
+    Card: {
+      defaultProps: { radius: 14, withBorder: true },
     },
-    components: {
-      MuiCard: {
-        styleOverrides: {
-          root: {
-            borderRadius: 14,
-            border: isDark ? '1px solid #2a3a4d' : '1px solid #d5e0ee',
-          },
-        },
-      },
-      MuiDrawer: {
-        styleOverrides: {
-          paper: {
-            borderRight: isDark ? '1px solid #2a3a4d' : '1px solid #d5e0ee',
-          },
-        },
-      },
-      MuiButton: {
-        styleOverrides: {
-          root: {
-            borderRadius: 10,
-            textTransform: 'none',
-            fontWeight: 600,
-          },
-        },
-      },
-      MuiTextField: {
-        defaultProps: {
-          variant: 'outlined',
-          size: 'small',
-        },
-      },
-      MuiInputLabel: {
-        styleOverrides: {
-          root: {
-            fontWeight: 500,
-          },
-        },
-      },
-      MuiOutlinedInput: {
-        styleOverrides: {
-          root: {
-            borderRadius: 10,
-            backgroundColor: paperBg,
-            '& .MuiOutlinedInput-notchedOutline': {
-              borderColor: inputBorder,
-            },
-            '&:hover .MuiOutlinedInput-notchedOutline': {
-              borderColor: inputBorderHover,
-            },
-            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-              borderWidth: 2,
-            },
-          },
-          notchedOutline: {
-            '& legend > span': {
-              paddingLeft: 4,
-              paddingRight: 4,
-            },
-          },
-        },
-      },
-      MuiAutocomplete: {
-        defaultProps: {
-          size: 'small',
-        },
-      },
-    },
-  });
-}
+    TextInput: { defaultProps: { size: 'sm' } },
+    Select: { defaultProps: { size: 'sm' } },
+    Textarea: { defaultProps: { size: 'sm' } },
+    Autocomplete: { defaultProps: { size: 'sm' } },
+    MultiSelect: { defaultProps: { size: 'sm' } },
+    NumberInput: { defaultProps: { size: 'sm' } },
+    PasswordInput: { defaultProps: { size: 'sm' } },
+  },
+});

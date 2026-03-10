@@ -1,223 +1,135 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  AppBar,
+  AppShell as MantineAppShell,
+  Avatar,
   Box,
-  Drawer,
+  Burger,
   Divider,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
+  Group,
   Menu,
-  MenuItem,
-  Toolbar,
-  Typography,
-  useMediaQuery,
-} from '@mui/material';
-import ConfirmationNumberIcon from '@mui/icons-material/ConfirmationNumber';
-import DashboardIcon from '@mui/icons-material/Dashboard';
-import GroupIcon from '@mui/icons-material/Group';
-import FolderIcon from '@mui/icons-material/Folder';
-import NotificationsIcon from '@mui/icons-material/Notifications';
-import PolicyIcon from '@mui/icons-material/Policy';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import DarkModeIcon from '@mui/icons-material/DarkMode';
-import LightModeIcon from '@mui/icons-material/LightMode';
-import LogoutIcon from '@mui/icons-material/Logout';
-import TuneIcon from '@mui/icons-material/Tune';
-import MenuIcon from '@mui/icons-material/Menu';
+  NavLink,
+  Stack,
+  Text,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
+import { useDisclosure, useMediaQuery } from '@mantine/hooks';
+import {
+  IconTicket,
+  IconLayoutDashboard,
+  IconUsers,
+  IconFolder,
+  IconBell,
+  IconShieldCheck,
+  IconMoon,
+  IconSun,
+  IconLogout,
+  IconSettings,
+} from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeMode } from '../contexts/ThemeModeContext';
 
-const drawerWidth = 260;
-
-type NavItem = {
-  label: string;
-  to: string;
-  icon: ReactNode;
-};
+type NavItem = { label: string; to: string; icon: ReactNode };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { user, logout } = useAuth();
   const { mode, toggleMode } = useThemeMode();
-  const isDesktop = useMediaQuery('(min-width:900px)');
-  const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const menuOpen = Boolean(menuAnchor);
+  const isDesktop = useMediaQuery('(min-width: 900px)');
+  const [opened, { toggle, close }] = useDisclosure(false);
+  const [menuOpened, setMenuOpened] = useState(false);
 
   const navItems = useMemo<NavItem[]>(() => {
-    if (!user) {
-      return [];
-    }
-
-    const common: NavItem[] = [{ label: 'Tickets', to: '/tickets', icon: <ConfirmationNumberIcon /> }];
-
+    if (!user) return [];
+    const common: NavItem[] = [
+      { label: 'Tickets', to: '/tickets', icon: <IconTicket size={18} /> },
+    ];
     if (user.role === 'dev' || user.role === 'admin') {
-      common.unshift({ label: 'Dev Dashboard', to: '/dev/dashboard', icon: <DashboardIcon /> });
+      common.unshift({ label: 'Dev Dashboard', to: '/dev/dashboard', icon: <IconLayoutDashboard size={18} /> });
     }
-
     if (user.role === 'admin') {
       common.push(
-        { label: 'Users', to: '/admin/users', icon: <GroupIcon /> },
-        { label: 'Projects', to: '/admin/projects', icon: <FolderIcon /> },
-        { label: 'Notifications', to: '/admin/notifications', icon: <NotificationsIcon /> },
-        { label: 'Audit Log', to: '/admin/audit', icon: <PolicyIcon /> },
+        { label: 'Users', to: '/admin/users', icon: <IconUsers size={18} /> },
+        { label: 'Projects', to: '/admin/projects', icon: <IconFolder size={18} /> },
+        { label: 'Notifications', to: '/admin/notifications', icon: <IconBell size={18} /> },
+        { label: 'Audit Log', to: '/admin/audit', icon: <IconShieldCheck size={18} /> },
       );
     }
-
     return common;
   }, [user]);
 
-  const handleOpenMenu = (event: React.MouseEvent<HTMLElement>) => {
-    setMenuAnchor(event.currentTarget);
-  };
+  useEffect(() => { if (isDesktop) close(); }, [isDesktop, close]);
 
-  const handleCloseMenu = () => {
-    setMenuAnchor(null);
-  };
-
-  const handleLogout = async () => {
-    handleCloseMenu();
-    await logout();
-  };
-
-  useEffect(() => {
-    if (isDesktop) {
-      setMobileNavOpen(false);
-    }
-  }, [isDesktop]);
-
-  const closeMobileNav = () => setMobileNavOpen(false);
-
-  const navList = (
-    <List>
+  const nav = (
+    <Stack gap={4} p="sm">
       {navItems.map((item) => (
-        <ListItemButton
+        <NavLink
+          key={item.to}
           component={Link}
           to={item.to}
-          key={item.to}
-          selected={location.pathname.startsWith(item.to)}
-          onClick={closeMobileNav}
-        >
-          <ListItemIcon>{item.icon}</ListItemIcon>
-          <ListItemText primary={item.label} />
-        </ListItemButton>
+          label={item.label}
+          leftSection={item.icon}
+          active={location.pathname.startsWith(item.to)}
+          onClick={close}
+          styles={{ root: { borderRadius: 8 } }}
+        />
       ))}
-    </List>
+    </Stack>
   );
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <AppBar position="fixed" sx={{ zIndex: (t) => t.zIndex.drawer + 1 }}>
-        <Toolbar>
-          {!isDesktop ? (
-            <IconButton
-              color="inherit"
-              edge="start"
-              onClick={() => setMobileNavOpen(true)}
-              sx={{ mr: 1 }}
-              aria-label="open navigation"
-            >
-              <MenuIcon />
-            </IconButton>
-          ) : null}
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            Ticket Portal
-          </Typography>
-          <IconButton color="inherit" onClick={handleOpenMenu}>
-            <AccountCircleIcon />
-          </IconButton>
-          <Menu
-            anchorEl={menuAnchor}
-            open={menuOpen}
-            onClose={handleCloseMenu}
-            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-          >
-            <Box sx={{ px: 2, py: 1.5, minWidth: 290 }}>
-              <Typography variant="subtitle2">{user?.name ?? 'User'}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {user?.email}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Role: {user?.role}
-              </Typography>
-            </Box>
-            <Divider />
-            <MenuItem disabled>
-              <ListItemIcon>
-                <TuneIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText primary="User Settings" secondary="System settings coming soon" />
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                toggleMode();
-                handleCloseMenu();
-              }}
-            >
-              <ListItemIcon>
-                {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
-              </ListItemIcon>
-              <ListItemText primary={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} />
-            </MenuItem>
-            <Divider />
-            <MenuItem onClick={handleLogout}>
-              <ListItemIcon>
-                <LogoutIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText primary="Logout" />
-            </MenuItem>
+    <MantineAppShell
+      header={{ height: 56 }}
+      navbar={{ width: 260, breakpoint: 'md', collapsed: { mobile: !opened } }}
+      padding="md"
+    >
+      <MantineAppShell.Header>
+        <Group h="100%" px="md" justify="space-between">
+          <Group>
+            {!isDesktop && (
+              <Burger opened={opened} onClick={toggle} size="sm" aria-label="Toggle navigation" />
+            )}
+            <Title order={5}>Ticket Portal</Title>
+          </Group>
+          <Menu opened={menuOpened} onChange={setMenuOpened} position="bottom-end" withinPortal>
+            <Menu.Target>
+              <UnstyledButton>
+                <Avatar radius="xl" size="sm" color="blue">
+                  {user?.name?.[0]?.toUpperCase() ?? 'U'}
+                </Avatar>
+              </UnstyledButton>
+            </Menu.Target>
+            <Menu.Dropdown miw={290}>
+              <Box px="sm" py="xs">
+                <Text size="sm" fw={600}>{user?.name ?? 'User'}</Text>
+                <Text size="xs" c="dimmed">{user?.email}</Text>
+                <Text size="xs" c="dimmed">Role: {user?.role}</Text>
+              </Box>
+              <Divider />
+              <Menu.Item leftSection={<IconSettings size={16} />} disabled>
+                User Settings — coming soon
+              </Menu.Item>
+              <Menu.Item
+                leftSection={mode === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
+                onClick={toggleMode}
+              >
+                {mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              </Menu.Item>
+              <Divider />
+              <Menu.Item
+                color="red"
+                leftSection={<IconLogout size={16} />}
+                onClick={async () => { setMenuOpened(false); await logout(); }}
+              >
+                Logout
+              </Menu.Item>
+            </Menu.Dropdown>
           </Menu>
-        </Toolbar>
-      </AppBar>
-
-      <Drawer
-        variant="temporary"
-        open={mobileNavOpen}
-        onClose={closeMobileNav}
-        ModalProps={{ keepMounted: true }}
-        sx={{
-          display: { xs: 'block', md: 'none' },
-          '& .MuiDrawer-paper': {
-            width: drawerWidth,
-          },
-        }}
-      >
-        <Toolbar />
-        {navList}
-      </Drawer>
-
-      <Drawer
-        variant="permanent"
-        sx={{
-          display: { xs: 'none', md: 'block' },
-          width: drawerWidth,
-          flexShrink: 0,
-          '& .MuiDrawer-paper': {
-            width: drawerWidth,
-            boxSizing: 'border-box',
-          },
-        }}
-      >
-        <Toolbar />
-        {navList}
-      </Drawer>
-
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          minWidth: 0,
-          p: { xs: 1.5, sm: 2, md: 3 },
-        }}
-      >
-        <Toolbar />
-        {children}
-      </Box>
-    </Box>
+        </Group>
+      </MantineAppShell.Header>
+      <MantineAppShell.Navbar>{nav}</MantineAppShell.Navbar>
+      <MantineAppShell.Main>{children}</MantineAppShell.Main>
+    </MantineAppShell>
   );
 }

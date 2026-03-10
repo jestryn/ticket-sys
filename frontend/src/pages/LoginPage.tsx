@@ -1,13 +1,5 @@
 import { useEffect } from 'react';
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Card, Center, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,16 +25,11 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
 
   useEffect(() => {
-    if (user) {
-      navigate('/tickets');
-    }
+    if (user) navigate('/tickets');
   }, [user, navigate]);
 
   const onSubmit = async (values: FormValues) => {
@@ -56,37 +43,34 @@ export function LoginPage() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
-      <Card sx={{ width: '100%', maxWidth: 420 }}>
-        <CardContent>
-          <Typography variant="h5" sx={{ mb: 1 }}>
-            Ticket Portal Login
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Sign in with seeded or admin-created credentials.
-          </Typography>
-          <Stack component="form" spacing={2} onSubmit={handleSubmit(onSubmit)}>
-            <TextField
-              label="Email"
-              autoComplete="email"
-              error={Boolean(errors.email)}
-              helperText={errors.email?.message}
-              {...register('email')}
-            />
-            <TextField
-              label="Password"
-              type="password"
-              autoComplete="current-password"
-              error={Boolean(errors.password)}
-              helperText={errors.password?.message}
-              {...register('password')}
-            />
-            <Button type="submit" variant="contained" disabled={isSubmitting}>
-              Sign In
-            </Button>
-          </Stack>
-        </CardContent>
+    <Center mih="100vh" p="md">
+      <Card w="100%" maw={420}>
+        <Stack gap="sm">
+          <Box>
+            <Title order={3} mb={4}>Ticket Portal Login</Title>
+            <Text size="sm" c="dimmed">Sign in with seeded or admin-created credentials.</Text>
+          </Box>
+          <form onSubmit={handleSubmit(onSubmit)}>
+            <Stack gap="sm">
+              <TextInput
+                label="Email"
+                autoComplete="email"
+                error={errors.email?.message}
+                {...register('email')}
+              />
+              <PasswordInput
+                label="Password"
+                autoComplete="current-password"
+                error={errors.password?.message}
+                {...register('password')}
+              />
+              <Button type="submit" loading={isSubmitting} fullWidth mt="xs">
+                Sign In
+              </Button>
+            </Stack>
+          </form>
+        </Stack>
       </Card>
-    </Box>
+    </Center>
   );
 }

@@ -1,0 +1,5 @@
+@import '@mantine/core/styles.css';
+@import '@mantine/notifications/styles.css';
+
+/* IBM Plex Sans font */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
