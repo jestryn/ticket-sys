@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import {
   Button,
   Card,
-  CardContent,
-  Grid,
+  Divider,
+  Group,
+  NumberInput,
+  PasswordInput,
+  SimpleGrid,
   Stack,
   Switch,
-  TextField,
-  Typography,
-  FormControlLabel,
-  List,
-  ListItem,
-  ListItemText,
-} from '@mui/material';
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { Navigate } from 'react-router-dom';
 import { fetchJson, fetchJsonNoContent } from '../api/client';
 import { useToast } from '../contexts/ToastContext';
@@ -32,11 +32,7 @@ type NotificationSettings = {
   smtp_password_configured: boolean;
 };
 
-type Recipient = {
-  id: string;
-  email: string;
-  is_active: boolean;
-};
+type Recipient = { id: string; email: string; is_active: boolean };
 
 export function AdminNotificationsPage() {
   const { user } = useAuth();
@@ -44,15 +40,13 @@ export function AdminNotificationsPage() {
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [recipientInput, setRecipientInput] = useState('');
-
-  const [secretInputs, setSecretInputs] = useState({
-    slack_webhook_url: '',
-    smtp_password: '',
-  });
+  const [secretInputs, setSecretInputs] = useState({ slack_webhook_url: '', smtp_password: '' });
 
   const load = async () => {
     try {
-      const res = await fetchJson<{ settings: NotificationSettings; recipients: Recipient[] }>('/api/admin/notifications');
+      const res = await fetchJson<{ settings: NotificationSettings; recipients: Recipient[] }>(
+        '/api/admin/notifications',
+      );
       setSettings(res.settings);
       setRecipients(res.recipients);
     } catch {
@@ -61,15 +55,11 @@ export function AdminNotificationsPage() {
   };
 
   useEffect(() => {
-    if (user?.role !== 'admin') {
-      return;
-    }
+    if (user?.role !== 'admin') return;
     load();
   }, [user?.role]);
 
-  if (user?.role !== 'admin') {
-    return <Navigate to="/tickets" replace />;
-  }
+  if (user?.role !== 'admin') return <Navigate to="/tickets" replace />;
 
   const saveSettings = async () => {
     if (!settings) return;
@@ -117,164 +107,109 @@ export function AdminNotificationsPage() {
     }
   };
 
-  if (!settings) {
-    return <Typography>Loading...</Typography>;
-  }
+  if (!settings) return <Text>Loading...</Text>;
 
   return (
-    <Stack spacing={2}>
-      <Typography variant="h5">Notifications</Typography>
+    <Stack gap="md">
+      <Title order={4}>Notifications</Title>
 
       <Card>
-        <CardContent>
-          <Grid container spacing={2}>
-            <Grid item xs={12} md={6}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.slack_enabled}
-                    onChange={(e) => setSettings((s) => (s ? { ...s, slack_enabled: e.target.checked } : s))}
-                  />
-                }
-                label="Enable Slack"
-              />
-              <TextField
-                fullWidth
-                sx={{ mt: 1 }}
-                label="Slack Channel Name"
-                value={settings.slack_channel_name ?? ''}
-                onChange={(e) => setSettings((s) => (s ? { ...s, slack_channel_name: e.target.value } : s))}
-              />
-              <TextField
-                fullWidth
-                sx={{ mt: 1 }}
-                label={`Slack Webhook URL ${settings.slack_webhook_configured ? '(configured)' : ''}`}
-                type="password"
-                value={secretInputs.slack_webhook_url}
-                onChange={(e) =>
-                  setSecretInputs((v) => ({
-                    ...v,
-                    slack_webhook_url: e.target.value,
-                  }))
-                }
-                placeholder="Set new webhook URL"
-              />
-              <FormControlLabel
-                sx={{ mt: 1 }}
-                control={
-                  <Switch
-                    checked={settings.status_slack_done_blocked_only}
-                    onChange={(e) =>
-                      setSettings((s) =>
-                        s ? { ...s, status_slack_done_blocked_only: e.target.checked } : s,
-                      )
-                    }
-                  />
-                }
-                label="Slack only for Done/Blocked status events"
-              />
-            </Grid>
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+          {/* Slack */}
+          <Stack gap="sm">
+            <Switch
+              checked={settings.slack_enabled}
+              onChange={(e) => setSettings((s) => (s ? { ...s, slack_enabled: e.target.checked } : s))}
+              label="Enable Slack"
+            />
+            <TextInput
+              label="Slack Channel Name"
+              value={settings.slack_channel_name ?? ''}
+              onChange={(e) => setSettings((s) => (s ? { ...s, slack_channel_name: e.target.value } : s))}
+            />
+            <PasswordInput
+              label={`Slack Webhook URL${settings.slack_webhook_configured ? ' (configured)' : ''}`}
+              value={secretInputs.slack_webhook_url}
+              placeholder="Set new webhook URL"
+              onChange={(e) => setSecretInputs((v) => ({ ...v, slack_webhook_url: e.target.value }))}
+            />
+            <Switch
+              checked={settings.status_slack_done_blocked_only}
+              onChange={(e) =>
+                setSettings((s) => (s ? { ...s, status_slack_done_blocked_only: e.target.checked } : s))
+              }
+              label="Slack only for Done/Blocked status events"
+            />
+          </Stack>
 
-            <Grid item xs={12} md={6}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.email_enabled}
-                    onChange={(e) => setSettings((s) => (s ? { ...s, email_enabled: e.target.checked } : s))}
-                  />
-                }
-                label="Enable Email"
-              />
-              <TextField
-                fullWidth
-                sx={{ mt: 1 }}
-                label="SMTP Host"
-                value={settings.smtp_host ?? ''}
-                onChange={(e) => setSettings((s) => (s ? { ...s, smtp_host: e.target.value } : s))}
-              />
-              <TextField
-                fullWidth
-                sx={{ mt: 1 }}
-                label="SMTP Port"
-                type="number"
-                value={settings.smtp_port ?? ''}
-                onChange={(e) =>
-                  setSettings((s) =>
-                    s ? { ...s, smtp_port: e.target.value ? Number(e.target.value) : null } : s,
-                  )
-                }
-              />
-              <TextField
-                fullWidth
-                sx={{ mt: 1 }}
-                label="SMTP User"
-                value={settings.smtp_user ?? ''}
-                onChange={(e) => setSettings((s) => (s ? { ...s, smtp_user: e.target.value } : s))}
-              />
-              <TextField
-                fullWidth
-                sx={{ mt: 1 }}
-                label={`SMTP Password ${settings.smtp_password_configured ? '(configured)' : ''}`}
-                type="password"
-                value={secretInputs.smtp_password}
-                onChange={(e) =>
-                  setSecretInputs((v) => ({
-                    ...v,
-                    smtp_password: e.target.value,
-                  }))
-                }
-                placeholder="Set new SMTP password"
-              />
-              <TextField
-                fullWidth
-                sx={{ mt: 1 }}
-                label="SMTP From"
-                value={settings.smtp_from ?? ''}
-                onChange={(e) => setSettings((s) => (s ? { ...s, smtp_from: e.target.value } : s))}
-              />
-            </Grid>
-          </Grid>
+          {/* Email */}
+          <Stack gap="sm">
+            <Switch
+              checked={settings.email_enabled}
+              onChange={(e) => setSettings((s) => (s ? { ...s, email_enabled: e.target.checked } : s))}
+              label="Enable Email"
+            />
+            <TextInput
+              label="SMTP Host"
+              value={settings.smtp_host ?? ''}
+              onChange={(e) => setSettings((s) => (s ? { ...s, smtp_host: e.target.value } : s))}
+            />
+            <NumberInput
+              label="SMTP Port"
+              value={settings.smtp_port ?? ''}
+              onChange={(v) =>
+                setSettings((s) => (s ? { ...s, smtp_port: v !== '' ? Number(v) : null } : s))
+              }
+            />
+            <TextInput
+              label="SMTP User"
+              value={settings.smtp_user ?? ''}
+              onChange={(e) => setSettings((s) => (s ? { ...s, smtp_user: e.target.value } : s))}
+            />
+            <PasswordInput
+              label={`SMTP Password${settings.smtp_password_configured ? ' (configured)' : ''}`}
+              value={secretInputs.smtp_password}
+              placeholder="Set new SMTP password"
+              onChange={(e) => setSecretInputs((v) => ({ ...v, smtp_password: e.target.value }))}
+            />
+            <TextInput
+              label="SMTP From"
+              value={settings.smtp_from ?? ''}
+              onChange={(e) => setSettings((s) => (s ? { ...s, smtp_from: e.target.value } : s))}
+            />
+          </Stack>
+        </SimpleGrid>
 
-          <Button variant="contained" sx={{ mt: 2, width: { xs: '100%', sm: 'auto' } }} onClick={saveSettings}>
-            Save Settings
-          </Button>
-        </CardContent>
+        <Button mt="md" onClick={saveSettings}>Save Settings</Button>
       </Card>
 
       <Card>
-        <CardContent>
-          <Typography variant="h6">Recipients</Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ my: 2 }}>
-            <TextField
-              fullWidth
-              size="small"
-              label="Recipient email"
-              value={recipientInput}
-              onChange={(e) => setRecipientInput(e.target.value)}
-            />
-            <Button variant="contained" onClick={addRecipient} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-              Add
-            </Button>
-          </Stack>
-          <List>
-            {recipients.map((r) => (
-              <ListItem key={r.id} disableGutters sx={{ py: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  justifyContent="space-between"
-                  alignItems={{ xs: 'flex-start', sm: 'center' }}
-                  spacing={1}
-                  sx={{ width: '100%' }}
-                >
-                  <ListItemText primary={r.email} secondary={r.is_active ? 'active' : 'inactive'} />
-                  <Button color="error" onClick={() => removeRecipient(r.email)} size="small">
-                    Remove
-                  </Button>
-                </Stack>
-              </ListItem>
-            ))}
-          </List>
-        </CardContent>
+        <Title order={5} mb="sm">Recipients</Title>
+        <Group gap="sm" mb="md">
+          <TextInput
+            style={{ flex: 1 }}
+            placeholder="Recipient email"
+            value={recipientInput}
+            onChange={(e) => setRecipientInput(e.target.value)}
+          />
+          <Button onClick={addRecipient}>Add</Button>
+        </Group>
+        <Stack gap={0}>
+          {recipients.map((r) => (
+            <div key={r.id}>
+              <Divider />
+              <Group justify="space-between" py="xs">
+                <div>
+                  <Text size="sm">{r.email}</Text>
+                  <Text size="xs" c="dimmed">{r.is_active ? 'active' : 'inactive'}</Text>
+                </div>
+                <Button color="red" variant="subtle" size="xs" onClick={() => removeRecipient(r.email)}>
+                  Remove
+                </Button>
+              </Group>
+            </div>
+          ))}
+        </Stack>
       </Card>
     </Stack>
   );

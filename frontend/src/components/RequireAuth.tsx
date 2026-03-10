@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { CircularProgress, Box } from '@mui/material';
+import { Center, Loader } from '@mantine/core';
 import { useAuth } from '../contexts/AuthContext';
 
 export function RequireAuth() {
@@ -7,9 +7,9 @@ export function RequireAuth() {
 
   if (loading) {
     return (
-      <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}>
-        <CircularProgress />
-      </Box>
+      <Center mih="70vh">
+        <Loader />
+      </Center>
     );
   }
 

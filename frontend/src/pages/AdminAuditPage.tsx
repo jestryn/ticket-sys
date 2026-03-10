@@ -1,45 +1,58 @@
 import { useEffect, useState } from 'react';
-import { Box, Card, CardContent, Stack, Typography, useMediaQuery } from '@mui/material';
+import { Card, Stack, Title } from '@mantine/core';
 import {
-  DataGrid,
-  type GridColDef,
-  type GridPaginationModel,
-  type GridSortModel,
-} from '@mui/x-data-grid';
+  MantineReactTable,
+  useMantineReactTable,
+  type MRT_ColumnDef,
+  type MRT_PaginationState,
+  type MRT_SortingState,
+} from 'mantine-react-table';
 import { Navigate } from 'react-router-dom';
 import { fetchJson } from '../api/client';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 
+type AuditRow = {
+  id: string;
+  created_at: string;
+  actor_email: string;
+  actor_type: string;
+  event_type: string;
+  entity_type: string;
+  entity_id: string;
+};
+
+const columns: MRT_ColumnDef<AuditRow>[] = [
+  { accessorKey: 'created_at', header: 'Created', minSize: 180 },
+  { accessorKey: 'actor_email', header: 'Actor', minSize: 180 },
+  { accessorKey: 'actor_type', header: 'Actor Type', size: 130 },
+  { accessorKey: 'event_type', header: 'Event', minSize: 200 },
+  { accessorKey: 'entity_type', header: 'Entity Type', size: 140 },
+  { accessorKey: 'entity_id', header: 'Entity ID', minSize: 220 },
+];
+
 export function AdminAuditPage() {
   const { user } = useAuth();
   const toast = useToast();
-  const isNarrowLayout = useMediaQuery('(max-width:900px)');
-  const [rows, setRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<AuditRow[]>([]);
   const [rowCount, setRowCount] = useState(0);
-  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
-  const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'created_at', sort: 'desc' }]);
   const [loading, setLoading] = useState(false);
-
-  const columns: GridColDef[] = [
-    { field: 'created_at', headerName: 'Created', minWidth: 180, flex: 1 },
-    { field: 'actor_email', headerName: 'Actor', minWidth: 180, flex: 1 },
-    { field: 'actor_type', headerName: 'Actor Type', width: 130 },
-    { field: 'event_type', headerName: 'Event', minWidth: 200, flex: 1 },
-    { field: 'entity_type', headerName: 'Entity Type', width: 140 },
-    { field: 'entity_id', headerName: 'Entity ID', minWidth: 220, flex: 1 },
-  ];
+  const [pagination, setPagination] = useState<MRT_PaginationState>({ pageIndex: 0, pageSize: 25 });
+  const [sorting, setSorting] = useState<MRT_SortingState>([{ id: 'created_at', desc: true }]);
 
   const load = async () => {
     setLoading(true);
     try {
+      const sort = sorting[0] ?? { id: 'created_at', desc: true };
       const query = new URLSearchParams({
-        page: String(paginationModel.page + 1),
-        pageSize: String(paginationModel.pageSize),
-        sortField: sortModel[0]?.field ?? 'created_at',
-        sortDirection: sortModel[0]?.sort ?? 'desc',
+        page: String(pagination.pageIndex + 1),
+        pageSize: String(pagination.pageSize),
+        sortField: sort.id,
+        sortDirection: sort.desc ? 'desc' : 'asc',
       });
-      const result = await fetchJson<{ rows: any[]; total: number }>(`/api/admin/audit?${query.toString()}`);
+      const result = await fetchJson<{ rows: AuditRow[]; total: number }>(
+        `/api/admin/audit?${query.toString()}`,
+      );
       setRows(result.rows);
       setRowCount(result.total);
     } catch {
@@ -50,40 +63,31 @@ export function AdminAuditPage() {
   };
 
   useEffect(() => {
-    if (user?.role !== 'admin') {
-      return;
-    }
+    if (user?.role !== 'admin') return;
     load();
-  }, [paginationModel.page, paginationModel.pageSize, sortModel, user?.role]);
+  }, [pagination.pageIndex, pagination.pageSize, sorting, user?.role]);
 
-  if (user?.role !== 'admin') {
-    return <Navigate to="/tickets" replace />;
-  }
+  if (user?.role !== 'admin') return <Navigate to="/tickets" replace />;
+
+  const table = useMantineReactTable({
+    columns,
+    data: rows,
+    rowCount,
+    state: { isLoading: loading, pagination, sorting },
+    manualPagination: true,
+    manualSorting: true,
+    onPaginationChange: setPagination,
+    onSortingChange: setSorting,
+    enableColumnActions: false,
+    enableFilters: false,
+    enableGlobalFilter: false,
+  });
 
   return (
-    <Stack spacing={2}>
-      <Typography variant="h5">Audit Log</Typography>
-      <Card>
-        <CardContent sx={{ p: { xs: 1, sm: 2 }, '&:last-child': { pb: { xs: 1, sm: 2 } } }}>
-          <Box sx={{ width: '100%', overflowX: 'auto' }}>
-            <DataGrid
-              key={isNarrowLayout ? 'audit-grid-mobile' : 'audit-grid-desktop'}
-              autoHeight
-              rows={rows}
-              columns={columns}
-              loading={loading}
-              rowCount={rowCount}
-              paginationMode="server"
-              sortingMode="server"
-              paginationModel={paginationModel}
-              onPaginationModelChange={setPaginationModel}
-              sortModel={sortModel}
-              onSortModelChange={setSortModel}
-              pageSizeOptions={[10, 25, 50]}
-              sx={{ minWidth: 980, border: 'none' }}
-            />
-          </Box>
-        </CardContent>
+    <Stack gap="md">
+      <Title order={4}>Audit Log</Title>
+      <Card p={0} style={{ overflow: 'hidden' }}>
+        <MantineReactTable table={table} />
       </Card>
     </Stack>
   );

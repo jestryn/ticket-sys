@@ -7,18 +7,19 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ThemeProvider, CssBaseline, type PaletteMode } from '@mui/material';
-import { buildTheme } from '../theme';
+import { MantineProvider, type MantineColorScheme } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
+import { mantineTheme } from '../theme';
 import { useAuth } from './AuthContext';
 
 type ThemeModeContextValue = {
-  mode: PaletteMode;
+  mode: MantineColorScheme;
   toggleMode: () => void;
 };
 
 const ThemeModeContext = createContext<ThemeModeContextValue | undefined>(undefined);
 
-function getStoredMode(storageKey: string): PaletteMode {
+function getStoredMode(storageKey: string): MantineColorScheme {
   const stored = window.localStorage.getItem(storageKey);
   return stored === 'dark' ? 'dark' : 'light';
 }
@@ -26,7 +27,7 @@ function getStoredMode(storageKey: string): PaletteMode {
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const storageKey = user ? `tp_theme_mode:user:${user.id}` : 'tp_theme_mode:guest';
-  const [mode, setMode] = useState<PaletteMode>('light');
+  const [mode, setMode] = useState<MantineColorScheme>('light');
 
   useEffect(() => {
     setMode(getStoredMode(storageKey));
@@ -40,21 +41,14 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     });
   }, [storageKey]);
 
-  const theme = useMemo(() => buildTheme(mode), [mode]);
-  const value = useMemo(
-    () => ({
-      mode,
-      toggleMode,
-    }),
-    [mode, toggleMode],
-  );
+  const value = useMemo(() => ({ mode, toggleMode }), [mode, toggleMode]);
 
   return (
     <ThemeModeContext.Provider value={value}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
+      <MantineProvider theme={mantineTheme} forceColorScheme={mode as "light" | "dark"}>
+        <Notifications position="bottom-right" />
         {children}
-      </ThemeProvider>
+      </MantineProvider>
     </ThemeModeContext.Provider>
   );
 }

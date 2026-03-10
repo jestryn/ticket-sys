@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Autocomplete,
+  Badge,
   Box,
   Button,
   Card,
-  CardContent,
-  Grid,
-  List,
-  ListItem,
-  MenuItem,
+  Divider,
+  Group,
+  MultiSelect,
+  Select,
+  SimpleGrid,
   Stack,
-  TextField,
-  Typography,
-  Chip,
-} from '@mui/material';
+  Text,
+  Textarea,
+  Title,
+} from '@mantine/core';
 import { useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -31,6 +31,8 @@ const commentSchema = z.object({
 
 type CommentValues = z.infer<typeof commentSchema>;
 
+const STATUSES = ['Submitted', 'Triaged', 'In Progress', 'Waiting on Requester', 'Blocked', 'Done', 'Canceled'];
+
 export function TicketDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -43,10 +45,7 @@ export function TicketDetailPage() {
 
   const commentForm = useForm<CommentValues>({
     resolver: zodResolver(commentSchema),
-    defaultValues: {
-      visibility: 'public',
-      body: '',
-    },
+    defaultValues: { visibility: 'public', body: '' },
   });
 
   const canManage = user?.role === 'dev' || user?.role === 'admin';
@@ -76,9 +75,7 @@ export function TicketDetailPage() {
     try {
       const res = await fetchJson<{ users: User[] }>('/api/users');
       setUsers(res.users.filter((u) => u.is_active));
-    } catch {
-      // no-op for requester
-    }
+    } catch { /* no-op for requester */ }
   };
 
   useEffect(() => {
@@ -102,8 +99,8 @@ export function TicketDetailPage() {
     }
   });
 
-  const updateStatus = async (status: string) => {
-    if (!id) return;
+  const updateStatus = async (status: string | null) => {
+    if (!id || !status) return;
     try {
       await fetchJsonNoContent(`/api/tickets/${id}/status`, {
         method: 'POST',
@@ -127,12 +124,12 @@ export function TicketDetailPage() {
     }
   };
 
-  const assignUsers = async (selected: User[]) => {
+  const assignUsers = async (ids: string[]) => {
     if (!id) return;
     try {
       await fetchJsonNoContent(`/api/tickets/${id}/assign`, {
         method: 'POST',
-        body: JSON.stringify({ user_ids: selected.map((u) => u.id) }),
+        body: JSON.stringify({ user_ids: ids }),
       });
       toast.success('Assignees updated');
       await loadTicket();
@@ -178,373 +175,271 @@ export function TicketDetailPage() {
     }
   };
 
-  const selectedAssignees = useMemo(() => {
-    if (!ticket) return [] as User[];
-    return users.filter((u) => ticket.assignees.some((a) => a.id === u.id));
-  }, [ticket, users]);
+  const assigneeIds = useMemo(
+    () => ticket?.assignees.map((a) => a.id) ?? [],
+    [ticket],
+  );
 
-  if (!ticket) {
-    return <Typography>Loading...</Typography>;
-  }
+  if (!ticket) return <Text>Loading...</Text>;
 
   return (
-    <Stack spacing={2}>
+    <Stack gap="md">
+      {/* Header */}
       <Card>
-        <CardContent sx={sectionCardContentSx}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
-            <Box>
-              <Typography variant="h5">{ticket.title}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {ticket.id} • {ticket.project_name}
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" rowGap={1}>
-              <StatusChip status={ticket.status} />
-              <Chip label={ticket.priority} color="info" size="small" />
-              <Chip label={ticket.type} size="small" />
-            </Stack>
-          </Stack>
+        <Group justify="space-between" align="flex-start" gap="md" wrap="wrap">
+          <Box>
+            <Title order={4}>{ticket.title}</Title>
+            <Text size="sm" c="dimmed">{ticket.id} • {ticket.project_name}</Text>
+          </Box>
+          <Group gap="xs">
+            <StatusChip status={ticket.status} />
+            <Badge size="sm" color="blue" variant="light">{ticket.priority}</Badge>
+            <Badge size="sm" variant="light">{ticket.type}</Badge>
+          </Group>
+        </Group>
 
-          {canManage && (
-            <Grid container spacing={2} sx={{ mt: 1 }}>
-              <Grid item xs={12} md={4}>
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  label="Change Status"
-                  value=""
-                  onChange={(e) => updateStatus(e.target.value)}
-                >
-                  {[
-                    'Submitted',
-                    'Triaged',
-                    'In Progress',
-                    'Waiting on Requester',
-                    'Blocked',
-                    'Done',
-                    'Canceled',
-                  ].map((status) => (
-                    <MenuItem key={status} value={status}>
-                      {status}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <Autocomplete
-                  multiple
-                  options={users}
-                  getOptionLabel={(u) => `${u.name} (${u.email})`}
-                  value={selectedAssignees}
-                  onChange={(_, value) => assignUsers(value)}
-                  renderInput={(params) => <TextField {...params} size="small" label="Assignees" />}
-                />
-              </Grid>
-              <Grid item xs={12} md={2}>
-                <Button
-                  fullWidth
-                  variant="outlined"
-                  onClick={reopen}
-                  disabled={!['Done', 'Canceled'].includes(ticket.status)}
-                >
-                  Reopen
-                </Button>
-              </Grid>
-            </Grid>
-          )}
-        </CardContent>
+        {canManage && (
+          <Group mt="md" gap="sm" align="flex-end" wrap="wrap">
+            <Select
+              label="Change Status"
+              placeholder="Select status"
+              size="sm"
+              data={STATUSES}
+              value={null}
+              onChange={updateStatus}
+              style={{ minWidth: 200 }}
+            />
+            <MultiSelect
+              label="Assignees"
+              size="sm"
+              data={users.map((u) => ({ value: u.id, label: `${u.name} (${u.email})` }))}
+              value={assigneeIds}
+              onChange={assignUsers}
+              style={{ minWidth: 260, flex: 1 }}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={reopen}
+              disabled={!['Done', 'Canceled'].includes(ticket.status)}
+            >
+              Reopen
+            </Button>
+          </Group>
+        )}
       </Card>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 2fr) minmax(0, 1fr)' },
-          gap: 2,
-          alignItems: 'start',
-        }}
-      >
-        <Stack spacing={2}>
+      {/* Two-column layout */}
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md" style={{ alignItems: 'start' }}>
+        <Stack gap="md">
+          {/* Details */}
           <Card>
-            <CardContent sx={sectionCardContentSx}>
-              <Typography variant="h6" sx={{ mb: 2 }}>
-                Details
-              </Typography>
-              <Stack>
-                <DetailField label="Description" value={ticket.description} />
-                <DetailField
-                  label="Business Impact"
-                  value={`${ticket.business_impact_level} - ${ticket.business_impact_detail}`}
-                />
-                <DetailField label="Steps to Reproduce" value={ticket.steps_to_reproduce} />
-                <DetailField label="Expected Behavior" value={ticket.expected_behavior} />
-                <DetailField label="Actual Behavior" value={ticket.actual_behavior} />
-                <DetailField label="Environment" value={ticket.environment} />
-              </Stack>
-            </CardContent>
+            <Title order={5} mb="md">Details</Title>
+            <Stack gap={0}>
+              <DetailField label="Description" value={ticket.description} />
+              <DetailField label="Business Impact" value={`${ticket.business_impact_level} — ${ticket.business_impact_detail}`} />
+              <DetailField label="Steps to Reproduce" value={ticket.steps_to_reproduce} />
+              <DetailField label="Expected Behavior" value={ticket.expected_behavior} />
+              <DetailField label="Actual Behavior" value={ticket.actual_behavior} />
+              <DetailField label="Environment" value={ticket.environment} />
+            </Stack>
           </Card>
 
+          {/* Comments */}
           <Card>
-            <CardContent sx={sectionCardContentSx}>
-              <Typography variant="h6" sx={{ mb: 2 }}>
-                Comments
-              </Typography>
-              <List disablePadding>
-                {comments.length === 0 ? (
-                  <Typography color="text.secondary">No comments yet.</Typography>
-                ) : (
-                  comments.map((comment, index) => (
-                    <ListItem
-                      key={comment.id}
-                      alignItems="flex-start"
-                      disableGutters
-                      sx={{
-                        mb: index === comments.length - 1 ? 0 : 1.5,
-                        p: 1.5,
-                        borderRadius: 2,
-                        border: '1px solid',
-                        borderColor: 'divider',
-                        backgroundColor:
-                          comment.visibility === 'internal'
-                            ? 'rgba(245, 124, 0, 0.08)'
-                            : 'background.paper',
-                      }}
-                    >
-                      <Box sx={{ width: '100%' }}>
-                        <Stack
-                          direction={{ xs: 'column', sm: 'row' }}
-                          justifyContent="space-between"
-                          alignItems={{ xs: 'flex-start', sm: 'center' }}
-                          spacing={1}
+            <Title order={5} mb="md">Comments</Title>
+            <Stack gap="sm">
+              {comments.length === 0 ? (
+                <Text c="dimmed">No comments yet.</Text>
+              ) : (
+                comments.map((comment) => (
+                  <Box
+                    key={comment.id}
+                    p="sm"
+                    style={{
+                      borderRadius: 8,
+                      border: '1px solid var(--mantine-color-default-border)',
+                      backgroundColor:
+                        comment.visibility === 'internal'
+                          ? 'var(--mantine-color-orange-light)'
+                          : undefined,
+                    }}
+                  >
+                    <Group justify="space-between" wrap="wrap" gap="xs" mb="xs">
+                      <Group gap="xs">
+                        <Text size="sm" fw={600}>{comment.author_email}</Text>
+                        <Badge size="xs" variant="light">{comment.visibility}</Badge>
+                        <Text size="xs" c="dimmed">{new Date(comment.created_at).toLocaleString()}</Text>
+                      </Group>
+                      <Group gap="xs">
+                        <Button
+                          component="label"
+                          size="xs"
+                          variant="subtle"
+                          disabled={uploading}
                         >
-                          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                            <Typography variant="subtitle2">{comment.author_email}</Typography>
-                            <Chip label={comment.visibility} size="small" />
-                            <Typography variant="caption" color="text.secondary">
-                              {new Date(comment.created_at).toLocaleString()}
-                            </Typography>
-                          </Stack>
-                          <Stack direction="row" spacing={1} flexWrap="wrap">
-                            <Button component="label" size="small" disabled={uploading}>
-                              Attach
-                              <input
-                                hidden
-                                type="file"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    uploadCommentAttachment(comment.id, file);
-                                  }
-                                }}
-                              />
-                            </Button>
-                            {user?.role === 'admin' ? (
-                              <Button
-                                color="error"
-                                onClick={() => deleteComment(comment.id)}
-                                size="small"
-                              >
-                                Delete
-                              </Button>
-                            ) : null}
-                          </Stack>
-                        </Stack>
-                        <Typography sx={{ whiteSpace: 'pre-wrap', mt: 1.5 }}>
-                          {comment.body}
-                        </Typography>
-                      </Box>
-                    </ListItem>
-                  ))
-                )}
-              </List>
+                          Attach
+                          <input
+                            hidden
+                            type="file"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) uploadCommentAttachment(comment.id, file);
+                            }}
+                          />
+                        </Button>
+                        {user?.role === 'admin' && (
+                          <Button size="xs" color="red" variant="subtle" onClick={() => deleteComment(comment.id)}>
+                            Delete
+                          </Button>
+                        )}
+                      </Group>
+                    </Group>
+                    <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>{comment.body}</Text>
+                  </Box>
+                ))
+              )}
+            </Stack>
 
-              <Stack component="form" spacing={2} onSubmit={createComment} sx={{ mt: 2 }}>
-                <TextField
-                  select
+            <form onSubmit={createComment}>
+              <Stack gap="sm" mt="md">
+                <Select
                   label="Visibility"
-                  size="small"
-                  fullWidth
-                  {...commentForm.register('visibility')}
+                  size="sm"
+                  data={
+                    canManage
+                      ? [{ value: 'public', label: 'public' }, { value: 'internal', label: 'internal' }]
+                      : [{ value: 'public', label: 'public' }]
+                  }
                   disabled={user?.role === 'requester'}
-                >
-                  <MenuItem value="public">public</MenuItem>
-                  {(user?.role === 'dev' || user?.role === 'admin') && (
-                    <MenuItem value="internal">internal</MenuItem>
-                  )}
-                </TextField>
-                <TextField
+                  {...commentForm.register('visibility')}
+                  onChange={(v) => commentForm.setValue('visibility', (v ?? 'public') as 'public' | 'internal')}
+                  value={commentForm.watch('visibility')}
+                />
+                <Textarea
                   label="Add Comment"
-                  fullWidth
-                  multiline
                   minRows={3}
                   {...commentForm.register('body')}
                 />
-                <Button type="submit" variant="contained" sx={{ alignSelf: 'flex-start' }}>
-                  Add Comment
-                </Button>
+                <Button type="submit" style={{ alignSelf: 'flex-start' }}>Add Comment</Button>
               </Stack>
-            </CardContent>
+            </form>
           </Card>
         </Stack>
 
-        <Stack spacing={2}>
+        <Stack gap="md">
+          {/* Attachments */}
           <Card>
-            <CardContent sx={sectionCardContentSx}>
-              <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                justifyContent="space-between"
-                alignItems={{ xs: 'stretch', sm: 'center' }}
-                sx={{ mb: 1.5 }}
-              >
-                <Typography variant="h6">Attachments</Typography>
-                <Button
-                  variant="outlined"
-                  component="label"
-                  disabled={uploading}
-                  size="small"
-                  sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}
-                >
-                  Upload
-                  <input
-                    hidden
-                    type="file"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        uploadAttachment(file);
-                      }
-                    }}
-                  />
-                </Button>
-              </Stack>
-              <List disablePadding>
-                {ticket.attachments.length === 0 ? (
-                  <Typography color="text.secondary">No attachments yet.</Typography>
-                ) : (
-                  ticket.attachments.map((attachment, index) => (
-                    <ListItem
-                      key={attachment.id}
-                      disableGutters
-                      sx={{
-                        flexDirection: { xs: 'column', sm: 'row' },
-                        alignItems: { xs: 'flex-start', sm: 'center' },
-                        gap: 1,
-                        py: 1.25,
-                        borderTop: index === 0 ? 'none' : '1px solid',
-                        borderColor: 'divider',
-                      }}
-                    >
-                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          {attachment.original_name}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
+            <Group justify="space-between" align="center" mb="sm">
+              <Title order={5}>Attachments</Title>
+              <Button variant="outline" size="xs" component="label" disabled={uploading}>
+                Upload
+                <input
+                  hidden
+                  type="file"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) uploadAttachment(file);
+                  }}
+                />
+              </Button>
+            </Group>
+            <Stack gap={0}>
+              {ticket.attachments.length === 0 ? (
+                <Text c="dimmed">No attachments yet.</Text>
+              ) : (
+                ticket.attachments.map((attachment, index) => (
+                  <Box key={attachment.id}>
+                    {index > 0 && <Divider />}
+                    <Group justify="space-between" py="xs" gap="xs" wrap="wrap">
+                      <Box style={{ flex: 1, minWidth: 0 }}>
+                        <Text size="sm" fw={600}>{attachment.original_name}</Text>
+                        <Text size="xs" c="dimmed">
                           {attachment.scan_status} • {Math.round(attachment.size_bytes / 1024)} KB •{' '}
                           {attachment.uploaded_by_email}
-                        </Typography>
+                        </Text>
                       </Box>
                       <Button
+                        component="a"
                         href={fileDownloadUrl(attachment.id)}
-                        disabled={
-                          attachment.scan_status !== 'Clean' || Boolean(attachment.deleted_at)
-                        }
-                        size="small"
-                        sx={{ alignSelf: { xs: 'flex-start', sm: 'center' } }}
+                        size="xs"
+                        variant="subtle"
+                        disabled={attachment.scan_status !== 'Clean' || Boolean(attachment.deleted_at)}
                       >
                         Download
                       </Button>
-                    </ListItem>
-                  ))
-                )}
-              </List>
-            </CardContent>
+                    </Group>
+                  </Box>
+                ))
+              )}
+            </Stack>
           </Card>
 
+          {/* Status History */}
           <Card>
-            <CardContent sx={sectionCardContentSx}>
-              <Typography variant="h6" sx={{ mb: 1.5 }}>
-                Status History
-              </Typography>
-              <List disablePadding>
-                {ticket.history.length === 0 ? (
-                  <Typography color="text.secondary">No status history yet.</Typography>
-                ) : (
-                  ticket.history.map((item, index) => (
-                    <ListItem
-                      key={item.id}
-                      disableGutters
-                      sx={{
-                        py: 1.25,
-                        borderTop: index === 0 ? 'none' : '1px solid',
-                        borderColor: 'divider',
-                      }}
-                    >
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          {item.from_status ?? '(none)'} -&gt; {item.to_status}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {item.actor_email} • {new Date(item.created_at).toLocaleString()}
-                        </Typography>
-                      </Box>
-                    </ListItem>
-                  ))
-                )}
-              </List>
-            </CardContent>
+            <Title order={5} mb="sm">Status History</Title>
+            <Stack gap={0}>
+              {ticket.history.length === 0 ? (
+                <Text c="dimmed">No status history yet.</Text>
+              ) : (
+                ticket.history.map((item, index) => (
+                  <Box key={item.id}>
+                    {index > 0 && <Divider />}
+                    <Box py="xs">
+                      <Text size="sm" fw={600}>
+                        {item.from_status ?? '(none)'} → {item.to_status}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {item.actor_email} • {new Date(item.created_at).toLocaleString()}
+                      </Text>
+                    </Box>
+                  </Box>
+                ))
+              )}
+            </Stack>
           </Card>
         </Stack>
-      </Box>
+      </SimpleGrid>
     </Stack>
   );
 }
 
-const sectionCardContentSx = {
-  p: { xs: 2, sm: 2.5 },
-  '&:last-child': {
-    pb: { xs: 2, sm: 2.5 },
-  },
-};
-
 function DetailField({ label, value }: { label: string; value: string | null | undefined }) {
-  const hasValue = Boolean(value && value.trim());
-
+  const hasValue = Boolean(value?.trim());
   return (
     <Box
-      sx={{
+      style={{
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', sm: '220px minmax(0, 1fr)' },
-        gap: 1.5,
-        py: 1.5,
-        borderTop: '1px solid',
-        borderColor: 'divider',
+        gridTemplateColumns: '200px minmax(0, 1fr)',
+        gap: 12,
+        padding: '12px 0',
+        borderTop: '1px solid var(--mantine-color-default-border)',
       }}
     >
-      <Typography
-        variant="overline"
-        sx={{
-          fontWeight: 700,
+      <Text
+        size="xs"
+        fw={700}
+        tt="uppercase"
+        c="dimmed"
+        style={{
           letterSpacing: '0.08em',
-          color: 'text.secondary',
-          backgroundColor: 'action.hover',
-          borderRadius: 1,
-          px: 1,
-          py: 0.25,
+          backgroundColor: 'var(--mantine-color-default-hover)',
+          borderRadius: 4,
+          padding: '2px 8px',
           width: 'fit-content',
           height: 'fit-content',
         }}
       >
         {label}
-      </Typography>
-      <Typography
-        sx={{
-          whiteSpace: 'pre-wrap',
-          color: hasValue ? 'text.primary' : 'text.secondary',
-          fontStyle: hasValue ? 'normal' : 'italic',
-        }}
+      </Text>
+      <Text
+        size="sm"
+        style={{ whiteSpace: 'pre-wrap' }}
+        c={hasValue ? undefined : 'dimmed'}
+        fs={hasValue ? undefined : 'italic'}
       >
         {hasValue ? value : 'Not provided'}
-      </Typography>
+      </Text>
     </Box>
   );
 }

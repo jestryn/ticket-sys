@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Box, Card, CardContent, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
+import { Card, List, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { Navigate } from 'react-router-dom';
 import { fetchJson } from '../api/client';
 import { useToast } from '../contexts/ToastContext';
@@ -11,9 +11,7 @@ export function DevDashboardPage() {
   const [data, setData] = useState<any | null>(null);
 
   useEffect(() => {
-    if (user?.role !== 'dev' && user?.role !== 'admin') {
-      return;
-    }
+    if (user?.role !== 'dev' && user?.role !== 'admin') return;
     fetchJson('/api/dev/dashboard')
       .then(setData)
       .catch(() => toast.error('Failed to load dashboard'));
@@ -24,7 +22,7 @@ export function DevDashboardPage() {
   }
 
   if (!data) {
-    return <Typography>Loading...</Typography>;
+    return <Loader />;
   }
 
   const bucketCards = [
@@ -35,71 +33,33 @@ export function DevDashboardPage() {
   ] as const;
 
   return (
-    <Stack spacing={2}>
-      <Typography variant="h5">Dev Dashboard</Typography>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: '1fr',
-            sm: 'repeat(2, minmax(0, 1fr))',
-            lg: 'repeat(4, minmax(0, 1fr))',
-          },
-          gap: 2,
-        }}
-      >
+    <Stack gap="md">
+      <Title order={4}>Dev Dashboard</Title>
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
         {bucketCards.map((card) => (
-          <Card key={card.key} sx={{ display: 'flex', height: '100%' }}>
-            <CardContent
-              sx={{
-                width: '100%',
-                minHeight: 120,
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
-              <Typography
-                variant="subtitle2"
-                color="text.secondary"
-                sx={{
-                  minHeight: '2.6em',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                }}
-              >
-                {card.title}
-              </Typography>
-              <Typography
-                variant="h3"
-                sx={{
-                  mt: 'auto',
-                  lineHeight: 1,
-                  fontSize: { xs: '2rem', md: '2.25rem' },
-                }}
-              >
-                {data.counts[card.key]}
-              </Typography>
-            </CardContent>
+          <Card key={card.key}>
+            <Text size="sm" c="dimmed" mb="xs" style={{ minHeight: '2.6em' }}>
+              {card.title}
+            </Text>
+            <Title order={2} lh={1}>
+              {data.counts[card.key]}
+            </Title>
           </Card>
         ))}
-      </Box>
+      </SimpleGrid>
 
       <Card>
-        <CardContent>
-          <Typography variant="h6" sx={{ mb: 1 }}>
-            Recent Activity
-          </Typography>
-          <List>
-            {data.buckets.recentActivity.map((item: any) => (
-              <ListItem key={item.id}>
-                <ListItemText
-                  primary={`${item.title} (${item.status})`}
-                  secondary={`${item.project_name} • ${new Date(item.updated_at).toLocaleString()}`}
-                />
-              </ListItem>
-            ))}
-          </List>
-        </CardContent>
+        <Title order={5} mb="sm">Recent Activity</Title>
+        <List spacing="xs" listStyleType="none">
+          {data.buckets.recentActivity.map((item: any) => (
+            <List.Item key={item.id}>
+              <Text size="sm" fw={500}>{item.title} ({item.status})</Text>
+              <Text size="xs" c="dimmed">
+                {item.project_name} • {new Date(item.updated_at).toLocaleString()}
+              </Text>
+            </List.Item>
+          ))}
+        </List>
       </Card>
     </Stack>
   );

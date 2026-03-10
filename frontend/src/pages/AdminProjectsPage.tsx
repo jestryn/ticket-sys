@@ -2,18 +2,16 @@ import { useEffect, useState } from 'react';
 import {
   Button,
   Card,
-  CardContent,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Grid,
+  Group,
+  Modal,
+  SimpleGrid,
   Stack,
   Switch,
-  TextField,
-  Typography,
-  FormControlLabel,
-} from '@mui/material';
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { Navigate } from 'react-router-dom';
 import { fetchJson, fetchJsonNoContent } from '../api/client';
 import { useToast } from '../contexts/ToastContext';
@@ -43,15 +41,11 @@ export function AdminProjectsPage() {
   };
 
   useEffect(() => {
-    if (user?.role !== 'admin') {
-      return;
-    }
+    if (user?.role !== 'admin') return;
     load();
   }, [user?.role]);
 
-  if (user?.role !== 'admin') {
-    return <Navigate to="/tickets" replace />;
-  }
+  if (user?.role !== 'admin') return <Navigate to="/tickets" replace />;
 
   const createProject = async () => {
     try {
@@ -82,62 +76,49 @@ export function AdminProjectsPage() {
   };
 
   return (
-    <Stack spacing={2}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'stretch', sm: 'center' }}
-        spacing={{ xs: 1.25, sm: 0 }}
-      >
-        <Typography variant="h5">Projects</Typography>
-        <Button variant="contained" onClick={() => setCreateOpen(true)} sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}>
-          Create Project
-        </Button>
-      </Stack>
+    <Stack gap="md">
+      <Group justify="space-between" align="center">
+        <Title order={4}>Projects</Title>
+        <Button onClick={() => setCreateOpen(true)}>Create Project</Button>
+      </Group>
+
       <Card>
-        <CardContent>
-          <Grid container spacing={2}>
-            {projects.map((project) => (
-              <Grid item xs={12} md={6} key={project.id}>
-                <Card variant="outlined">
-                  <CardContent>
-                    <Typography variant="subtitle1">{project.name}</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                      {project.description || 'No description'}
-                    </Typography>
-                    <FormControlLabel
-                      control={<Switch checked={project.is_active} onChange={() => toggleActive(project)} />}
-                      label={project.is_active ? 'Active' : 'Inactive'}
-                    />
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        </CardContent>
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+          {projects.map((project) => (
+            <Card key={project.id} withBorder>
+              <Text fw={600}>{project.name}</Text>
+              <Text size="sm" c="dimmed" mb="xs">
+                {project.description || 'No description'}
+              </Text>
+              <Switch
+                checked={project.is_active}
+                onChange={() => toggleActive(project)}
+                label={project.is_active ? 'Active' : 'Inactive'}
+              />
+            </Card>
+          ))}
+        </SimpleGrid>
       </Card>
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Create Project</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField label="Name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-            <TextField
-              label="Description"
-              multiline
-              minRows={2}
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-          <Button onClick={createProject} variant="contained">
-            Create
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <Modal opened={createOpen} onClose={() => setCreateOpen(false)} title="Create Project" size="sm">
+        <Stack gap="sm">
+          <TextInput
+            label="Name"
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          />
+          <Textarea
+            label="Description"
+            minRows={2}
+            value={form.description}
+            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+          />
+          <Group justify="flex-end" mt="xs">
+            <Button variant="subtle" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button onClick={createProject}>Create</Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }
